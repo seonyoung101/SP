@@ -193,10 +193,10 @@ export function applyGownLook(material, { gown = true } = {}) {
           float chinM = smoothstep(0.60, 0.66, vObjPos.y) * (1.0 - smoothstep(0.745, 0.775, vObjPos.y)) * smoothstep(-0.03, 0.03, vObjPos.z) * (1.0 - vCloth);
           vec3 skinT = vec3(0.74, 0.55, 0.46) * (0.78 + 0.5 * lum);
           diffuseColor.rgb = mix(diffuseColor.rgb, skinT, chinM * smoothstep(0.42, 0.12, lum) * 0.85);
-          // 신발은 벗겼다: 신발 영역을 병원 양말(연한 회색)로 칠한다
+          // 신발은 벗었다: 신발 영역을 맨발 피부색으로 칠한다 (발등은 조금 밝게, 신발 윤곽 명암은 약하게만 남김)
           float shoeM = 1.0 - smoothstep(-0.835, -0.805, vObjPos.y);
-          vec3 sockC = vec3(0.86, 0.88, 0.9) * (0.9 + 0.5 * (lum - 0.08));
-          diffuseColor.rgb = mix(diffuseColor.rgb, sockC, shoeM);
+          vec3 footC = vec3(0.80, 0.60, 0.50) * (0.92 + 0.35 * clamp(lum, 0.0, 0.5));
+          diffuseColor.rgb = mix(diffuseColor.rgb, footC, shoeM);
           // 출혈: 오른 손등 정맥주사 부위에서 소매로 번지고, 아래로 흘러 옆구리·오른 허벅지까지 젖는다
           float bl = uBlood;
           float sArm = bloodSpot(vObjPos, vec3(-0.80, 0.47, 0.0), vec3(0.62, 0.9, 0.9), mix(0.009, 0.104, bl), bl);

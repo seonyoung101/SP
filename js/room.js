@@ -20,7 +20,27 @@ export function buildRoom() {
   g.name = 'room';
   const { w, d, h } = ROOM;
 
-  g.add(box(w, 0.05, d, mat(0x9aa7a8), 0, -0.025, 0)); // 바닥
+  // 바닥: 흰색 바탕에 회색·베이지 점무늬가 흩어진 병원용 비닐 장판
+  {
+    const S = 512; const cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d');
+    c.fillStyle = '#edebe5'; c.fillRect(0, 0, S, S);
+    let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const cols = ['#9b9a95', '#b7aa95', '#7d7c78', '#cfc3ad', '#a8a8a4'];
+    for (let i = 0; i < 2600; i++) {
+      c.globalAlpha = 0.35 + rnd() * 0.5; c.fillStyle = cols[(rnd() * cols.length) | 0];
+      const r = 0.8 + rnd() * 1.8; c.beginPath(); c.ellipse(rnd() * S, rnd() * S, r, r * (0.6 + rnd() * 0.6), rnd() * 3, 0, 7); c.fill();
+    }
+    c.globalAlpha = 1;
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 8;
+    tex.repeat.set(w / 1.1, d / 1.1);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.42, metalness: 0 }));
+    fl.rotation.x = -Math.PI / 2; fl.position.y = 0.001; g.add(fl);
+    g.add(box(w, 0.05, d, mat(0x9aa7a8), 0, -0.025, 0)); // 바닥 슬래브
+    // 걸레받이
+    const sk = mat(0xd9d6cf, { roughness: 0.6 });
+    g.add(box(w, 0.09, 0.012, sk, 0, 0.045, d / 2 - 0.031)); g.add(box(w, 0.09, 0.012, sk, 0, 0.045, -d / 2 + 0.031));
+    g.add(box(0.012, 0.09, d, sk, -w / 2 + 0.031, 0.045, 0)); g.add(box(0.012, 0.09, d, sk, w / 2 - 0.031, 0.045, 0));
+  }
   g.add(box(w, 0.05, d, mat(0xe8ecee), 0, h + 0.025, 0)); // 천장
   const wall = mat(0xdfe6e6);
   g.add(box(w, h, 0.05, wall, 0, h / 2, -d / 2)); // 머리 쪽 벽
@@ -29,10 +49,63 @@ export function buildRoom() {
   g.add(box(0.05, h, d, wall, w / 2, h / 2, 0)); // 오른쪽 벽
   g.add(box(w, 0.9, 0.06, mat(0xbcd3d0), 0, 0.45, -d / 2 + 0.03)); // 하단 패널
 
-  // 창문 (밤) — 왼쪽 벽
-  g.add(box(0.04, 1.0, 1.3, mat(0x0b1630, { emissive: 0x0b1630, emissiveIntensity: 0.6 }), -w / 2 + 0.04, 1.6, -0.8));
-  g.add(box(0.05, 0.05, 1.4, mat(0xcfd6d6), -w / 2 + 0.05, 2.12, -0.8));
-  g.add(box(0.05, 0.05, 1.4, mat(0xcfd6d6), -w / 2 + 0.05, 1.08, -0.8));
+  // 캔버스 텍스처 도우미
+  const cvTex = (W, H, draw, aniso = 8) => {
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; draw(cv.getContext('2d'), W, H);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t;
+  };
+  const FONT = '"Noto Sans KR", "Malgun Gothic", sans-serif';
+  const XW = -w / 2 + 0.025; // 왼쪽 벽 안쪽 면 x
+
+  // 큰 창 (왼쪽 벽): 하얀 알루미늄 창틀 + 창턱, 창밖은 밤 도시, 회색 지브라 롤 블라인드
+  {
+    const Z0 = -0.75, Z1 = 1.75, TOPY = 2.45, BOTY = 0.95;
+    const WW = Z1 - Z0, WH = TOPY - BOTY, CZ = (Z0 + Z1) / 2, CY = (TOPY + BOTY) / 2;
+    const wg = new THREE.Group(); wg.name = 'window'; wg.position.set(XW, CY, CZ); g.add(wg); // +x = 방 안쪽
+    const view = cvTex(1024, 640, (c, W2, H2) => {
+      const sky = c.createLinearGradient(0, 0, 0, H2); sky.addColorStop(0, '#070d1f'); sky.addColorStop(0.7, '#16213d'); sky.addColorStop(1, '#2a2f45');
+      c.fillStyle = sky; c.fillRect(0, 0, W2, H2);
+      let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+      for (let k = 0; k < 90; k++) { c.fillStyle = `rgba(255,255,255,${0.25 + rnd() * 0.5})`; c.fillRect(rnd() * W2, rnd() * H2 * 0.45, 1.5, 1.5); }
+      c.fillStyle = '#f2efe0'; c.beginPath(); c.arc(W2 * 0.78, H2 * 0.16, 20, 0, 7); c.fill(); c.fillStyle = '#16213d'; c.beginPath(); c.arc(W2 * 0.78 + 8, H2 * 0.16 - 4, 18, 0, 7); c.fill();
+      for (const [col, y0, hh] of [['#10172b', 300, 220], ['#0b1121', 380, 260]]) { // 멀리·가까이 건물 실루엣 두 겹
+        let x = -20; while (x < W2) { const bw = 70 + rnd() * 110, bh = hh * (0.5 + rnd() * 0.7); c.fillStyle = col; c.fillRect(x, y0 + (hh - bh) + 60, bw, H2); 
+          for (let yy = y0 + (hh - bh) + 80; yy < H2 - 30; yy += 26) for (let xx = x + 10; xx < x + bw - 12; xx += 22) if (rnd() < 0.3) { c.fillStyle = rnd() < 0.7 ? '#f3d98a' : '#9fd0ff'; c.fillRect(xx, yy, 9, 12); }
+          x += bw + 6; }
+      }
+      c.fillStyle = '#0a0f1c'; c.fillRect(0, H2 - 50, W2, 50);
+      for (let k = 0; k < 40; k++) { c.fillStyle = k % 3 ? '#ffcf70' : '#ff6a5a'; c.fillRect(k * 27 + rnd() * 10, H2 - 30 + rnd() * 12, 5, 5); } // 도로의 불빛
+    });
+    const vm = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), new THREE.MeshBasicMaterial({ map: view, toneMapped: false }));
+    vm.rotation.y = Math.PI / 2; vm.position.x = 0.004; wg.add(vm);
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(WW - 0.1, WH - 0.1), new THREE.MeshStandardMaterial({ color: 0xdfeff2, transparent: true, opacity: 0.08, roughness: 0.05, depthWrite: false }));
+    glass.rotation.y = Math.PI / 2; glass.position.x = 0.02; wg.add(glass);
+    const fm = mat(0xf0f3f2, { roughness: 0.45 }); const fw = 0.06;
+    const fb = (bx, by, bz, ww, hh, dd) => { const m = box(dd, hh, ww, fm, bx, by, bz); wg.add(m); return m; }; // box(w=깊이(x), h, d=z폭)
+    fb(0.035, WH / 2 - fw / 2, 0, WW, fw, 0.07); fb(0.035, -WH / 2 + fw / 2, 0, WW, fw, 0.07);               // 위·아래 틀
+    for (const sgn of [-1, 1]) fb(0.035, 0, sgn * (WW / 2 - fw / 2), fw, WH, 0.07);                           // 양옆 틀
+    for (const zz of [-WW / 6, WW / 6]) fb(0.035, 0, zz, 0.05, WH - 2 * fw, 0.07);                            // 문설주 2개 (3칸)
+    fb(0.035, -WH / 2 + 0.38, 0, WW - 2 * fw, 0.05, 0.07);                                                    // 아래 가로 문설주(환기창 구분)
+    wg.add(box(0.15, 0.035, WW + 0.08, mat(0xf7f9f8, { roughness: 0.4 }), 0.075, -WH / 2 - 0.0175, 0)); // 창턱
+    // 지브라 롤 블라인드 2폭: 불투명 회색 띠와 반투명 띠가 번갈아 있는 이중 원단, 위 롤 케이스에서 내려옴
+    const zebra = cvTex(64, 64, (c, W2, H2) => {   // 한 쌍(약 9 cm): 불투명 회색 띠 + 반투명 띠
+      c.clearRect(0, 0, W2, H2);
+      c.fillStyle = 'rgba(118,122,127,0.98)'; c.fillRect(0, 0, W2, H2 / 2);
+      c.fillStyle = 'rgba(218,221,223,0.38)'; c.fillRect(0, H2 / 2, W2, H2 / 2);
+    });
+    zebra.wrapS = zebra.wrapT = THREE.RepeatWrapping;
+    const bw = WW / 2 - 0.1; const DROPS = [0.78, 0.5];
+    [-1, 1].forEach((sgn, i2) => {
+      const zc = sgn * (WW / 4); const drop = DROPS[i2];
+      const tx = zebra.clone(); tx.needsUpdate = true; tx.repeat.set(1, drop / 0.1);
+      const bl = new THREE.Mesh(new THREE.PlaneGeometry(bw, drop), new THREE.MeshStandardMaterial({ map: tx, transparent: true, roughness: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+      bl.rotation.y = Math.PI / 2; bl.position.set(0.09, WH / 2 - 0.07 - drop / 2, zc); wg.add(bl);
+      wg.add(box(0.06, 0.06, bw + 0.02, mat(0xe9ebec, { roughness: 0.5 }), 0.09, WH / 2 - 0.045, zc));       // 롤 케이스
+      wg.add(box(0.03, 0.024, bw, mat(0x8d9195, { roughness: 0.5 }), 0.095, WH / 2 - 0.07 - drop - 0.012, zc)); // 하단 바
+      const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.55, 6), mat(0xc8ccce, { roughness: 0.4 })); // 조절 줄(비드 체인)
+      ch.position.set(0.1, WH / 2 - 0.07 - 0.27, zc + sgn * (bw / 2 + 0.02)); wg.add(ch);
+    });
+  }
 
   // 문 (오른쪽 뒤)
   g.add(box(0.05, 2.05, 0.95, mat(0x8a9a9c), w / 2 - 0.03, 1.025, 1.2));
@@ -59,7 +132,6 @@ export function buildRoom() {
   }
 
   // 보호자 침상/의자, 협탁
-  g.add(box(0.5, 0.5, 0.5, mat(0x5b7a8a), 1.7, 0.25, -0.6)); // 보호자 의자
   g.add(box(0.5, 0.75, 0.45, mat(0xc9b79a), 0.75, 0.375, -2.05)); // 협탁
   g.add(box(0.5, 0.03, 0.45, mat(0xe8dcc4), 0.75, 0.765, -2.05));
 
@@ -156,46 +228,53 @@ export function buildRoom() {
     });
   }
 
-  // 환자 오른쪽(왼쪽 벽, 머리 쪽 모서리)의 옷장 — 단순 가구 (캔버스 질감)
+  // 머리 쪽 모서리의 낮은 수납장: 나무결 시트지 + 가운데 오목한 개방 칸(niche) + 흰 상판 (옷장·냉장고 없음)
   {
-    const CW = 512, CH = 1024;
-    const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
-    const c = cv.getContext('2d');
-    const wood = c.createLinearGradient(0, 0, CW, 0); wood.addColorStop(0, '#cdbfa5'); wood.addColorStop(0.5, '#d6c9b0'); wood.addColorStop(1, '#c8baa0');
-    c.fillStyle = wood; c.fillRect(0, 0, CW, CH);
-    // 나뭇결
-    for (let i = 0; i < 260; i++) {
-      c.strokeStyle = `rgba(120,100,70,${0.04 + Math.random() * 0.06})`; c.lineWidth = 1 + Math.random() * 2;
-      const x = Math.random() * CW; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + (Math.random() - 0.5) * 10, CH); c.stroke();
+    const woodTex = cvTex(256, 256, (c, W2, H2) => {
+      const gr = c.createLinearGradient(0, 0, W2, 0); gr.addColorStop(0, '#b98f63'); gr.addColorStop(0.5, '#c59b6d'); gr.addColorStop(1, '#b58a5e');
+      c.fillStyle = gr; c.fillRect(0, 0, W2, H2);
+      for (let k = 0; k < 160; k++) { c.strokeStyle = `rgba(105,70,38,${0.05 + Math.random() * 0.08})`; c.lineWidth = 0.6 + Math.random() * 1.6; const y = Math.random() * H2; c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(W2 * 0.3, y + (Math.random() - 0.5) * 6, W2 * 0.7, y + (Math.random() - 0.5) * 6, W2, y + (Math.random() - 0.5) * 4); c.stroke(); }
+    });
+    const woodM = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.6 });
+    const woodDk = mat(0x9c7449, { roughness: 0.65 });
+    const white = mat(0xf2f1ec, { roughness: 0.4 });
+    const D = 0.55, L = 1.5, H0 = 0.86;
+    const cab = new THREE.Group(); cab.name = 'cabinet';
+    cab.position.set(XW + D / 2 + 0.002, 0, -2.5 + 0.025 + L / 2 + 0.01); // 머리 쪽 모서리, 앞면 = +x
+    const part = (zc, zl, y0, hh, dep, xo, m) => { const o = box(dep, hh, zl, m, xo, y0 + hh / 2, zc); cab.add(o); return o; };
+    const sec = L / 3; // 3구간: 왼쪽 서랍·문 / 가운데 오목 칸 / 오른쪽 문
+    const zA = -L / 2 + sec / 2, zB = 0, zC = L / 2 - sec / 2;
+    // 좌·우 구간: 속이 찬 몸통 + 문 분할선 + 손잡이 홈
+    for (const zc of [zA, zC]) {
+      part(zc, sec, 0.08, H0 - 0.08, D, 0, woodM);
+      const f = D / 2 + 0.002;
+      cab.add(box(0.004, 0.004, sec - 0.02, woodDk, f, 0.08 + (H0 - 0.08) * 0.62, zc)); // 서랍과 문 사이 분할선
+      cab.add(box(0.004, (H0 - 0.08) * 0.62 - 0.02, 0.004, woodDk, f, 0.08 + (H0 - 0.08) * 0.31, zc)); // 아래 문 가운데 틈(두 짝)
+      cab.add(box(0.012, 0.012, 0.16, mat(0xd8d4cb, { metalness: 0.3, roughness: 0.4 }), f + 0.004, 0.08 + (H0 - 0.08) * 0.62 + 0.04, zc)); // 서랍 손잡이
+      cab.add(box(0.012, 0.16, 0.012, mat(0xd8d4cb, { metalness: 0.3, roughness: 0.4 }), f + 0.004, 0.08 + (H0 - 0.08) * 0.34, zc + 0.03));
     }
-    // 위 수납장(문 2) + 아래 큰 문(2)
-    const door = (x, y, w, h) => {
-      c.fillStyle = 'rgba(255,255,255,0.10)'; c.fillRect(x, y, w, h);
-      c.strokeStyle = '#8c7d63'; c.lineWidth = 4; c.strokeRect(x, y, w, h);
-      c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 2; c.strokeRect(x + 4, y + 4, w - 8, h - 8);
-    };
-    door(8, 8, 244, 250); door(260, 8, 244, 250);
-    door(8, 266, 244, 700); door(260, 266, 244, 700);
-    c.fillStyle = '#5b5143'; c.fillRect(0, 976, CW, 48); // 걸레받이
-    c.fillStyle = '#4d4639';
-    [[236, 760, 8, 90], [268, 760, 8, 90], [236, 120, 8, 60], [268, 120, 8, 60]].forEach(([x, y, w2, h2]) => { c.beginPath(); c.roundRect(x, y, w2, h2, 3); c.fill(); });
-    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const CWm = 1.0, CHm = 2.0, CDm = 0.55;
-    const cx = -w / 2 + 0.025 + CDm / 2 + 0.005, cz = -1.95;
-    const closet = new THREE.Group(); closet.name = 'closet'; closet.position.set(cx, CHm / 2, cz);
-    closet.add(box(CDm, CHm, CWm, mat(0xcabc9f, { roughness: 0.7 }), 0, 0, 0));
-    const front = new THREE.Mesh(new THREE.PlaneGeometry(CWm, CHm), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.65, metalness: 0 }));
-    front.rotation.y = Math.PI / 2; front.position.set(CDm / 2 + 0.002, 0, 0);
-    closet.add(front);
-    closet.add(box(CDm + 0.03, 0.04, CWm + 0.03, mat(0xbfb095, { roughness: 0.7 }), 0.0, CHm / 2 - 0.02, 0)); // 윗면 몰딩
-    g.add(closet);
+    // 가운데: 오목 칸 — 뒤쪽으로 0.27 들어간 개방 선반 (바닥·천장·뒷판은 밝은 색, 선반 1장)
+    part(zB, sec, 0.08, 0.03, D, 0, woodM);                    // 칸 바닥판
+    part(zB, sec, H0 - 0.03, 0.03, D, 0, woodM);               // 칸 윗판
+    part(zB, 0.01, 0.11, H0 - 0.14, D - 0.28, -0.14, white);   // 뒷판 (앞면에서 0.28 안쪽)
+    cab.add(box(D - 0.26, 0.022, sec - 0.04, woodM, -0.01, 0.08 + (H0 - 0.11) / 2, zB)); // 가운데 선반
+    // 칸 안 소품: 위 칸에 물컵 2개·티슈, 아래 칸에 수건 뭉치
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.09, 16), mat(0xe9eef0, { roughness: 0.3, transparent: true, opacity: 0.9 })); cup.position.set(0.02, 0.08 + (H0 - 0.11) / 2 + 0.056, zB - 0.12); cab.add(cup);
+    const cup2 = cup.clone(); cup2.position.z = zB - 0.05; cab.add(cup2);
+    cab.add(box(0.11, 0.06, 0.1, mat(0xf4eef6, { roughness: 0.9 }), 0.0, 0.08 + (H0 - 0.11) / 2 + 0.042, zB + 0.12));
+    cab.add(box(0.2, 0.09, 0.3, mat(0xdfeaf0, { roughness: 0.95 }), -0.03, 0.11 + 0.045, zB));
+    cab.add(box(0.2, 0.012, 0.3, mat(0xc4d3dc, { roughness: 0.95 }), -0.03, 0.11 + 0.036, zB)); // 수건 접힌 줄
+    // 걸레받이 + 흰 상판(앞으로 3 cm 튀어나옴)
+    cab.add(box(D - 0.04, 0.08, L - 0.02, mat(0x4a3e33, { roughness: 0.8 }), -0.02, 0.04, 0));
+    cab.add(box(D + 0.03, 0.04, L + 0.03, white, 0.015, H0 + 0.02, 0));
+    g.add(cab);
   }
 
-  // 보호자용 소파 — 옷장 옆, 왼쪽 벽
+  // 보호자용 갈색 인조가죽 소파 — 큰 창 아래, 왼쪽 벽
   {
     const sofa = new THREE.Group(); sofa.name = 'sofa';
-    const vinyl = mat(0x4d6870, { roughness: 0.55 });
-    const vinylDk = mat(0x3f565d, { roughness: 0.6 });
+    const vinyl = mat(0x6a4731, { roughness: 0.42 });
+    const vinylDk = mat(0x573a29, { roughness: 0.5 });
     const rb = (w2, h2, d2, m, x, y, z, r = 0.04) => { const o = new THREE.Mesh(new RoundedBoxGeometry(w2, h2, d2, 4, r), m); o.position.set(x, y, z); sofa.add(o); return o; };
     const SW = 1.6, SD = 0.88;
     rb(SD, 0.2, SW, vinylDk, 0, 0.2, 0, 0.03); // 하부 프레임
@@ -207,7 +286,7 @@ export function buildRoom() {
     rb(SD - 0.04, 0.2, 0.14, vinylDk, 0, 0.5, -SW / 2 + 0.07, 0.05); // 팔걸이
     rb(SD - 0.04, 0.2, 0.14, vinylDk, 0, 0.5, SW / 2 - 0.07, 0.05);
     [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([a, b2]) => { const leg = box(0.05, 0.1, 0.05, mat(0x2a2d30), a * (SD / 2 - 0.06), 0.05, b2 * (SW / 2 - 0.06)); sofa.add(leg); });
-    sofa.position.set(-w / 2 + 0.025 + SD / 2 + 0.01, 0, -0.55);
+    sofa.position.set(-w / 2 + 0.025 + SD / 2 + 0.01, 0, 0.5); // 큰 창 아래
     g.add(sofa);
   }
 
@@ -237,30 +316,22 @@ export function buildRoom() {
   const monTex = new THREE.CanvasTexture(monCanvas); monTex.colorSpace = THREE.SRGBColorSpace; monTex.anisotropy = 4;
   let monMeasured = null; let monPhase = 0;
   function drawMonitor(measured, t = 0) {
-    const c = monCanvas.getContext('2d'); const W = 640, H = 420;
-    c.fillStyle = '#04070a'; c.fillRect(0, 0, W, H);
-    c.font = 'bold 22px sans-serif'; c.textAlign = 'left';
-    const v = measured ? { bp: '148/86', map: '(107)', hr: '106', spo2: '95', bt: '38.4', rr: '22' } : { bp: '--/--', map: '(--)', hr: '--', spo2: '--', bt: '--.-', rr: '--' };
-    const col = measured ? 1 : 0.35;
-    c.fillStyle = `rgba(255,255,255,${col})`; c.fillText('NIBP mmHg', 20, 34);
-    c.font = 'bold 84px sans-serif'; c.fillText(v.bp, 20, 120);
-    c.font = 'bold 26px sans-serif'; c.fillText(v.map, 20, 156);
-    c.fillStyle = `rgba(80,255,120,${col})`; c.font = 'bold 22px sans-serif'; c.fillText('HR bpm', 400, 34);
-    c.font = 'bold 96px sans-serif'; c.fillText(v.hr, 400, 120);
-    c.fillStyle = `rgba(90,210,255,${col})`; c.font = 'bold 22px sans-serif'; c.fillText('SpO₂ %', 400, 178);
-    c.font = 'bold 84px sans-serif'; c.fillText(v.spo2, 400, 262);
-    c.fillStyle = `rgba(255,200,60,${col})`; c.font = 'bold 22px sans-serif'; c.fillText('TEMP °C', 20, 340);
-    c.font = 'bold 64px sans-serif'; c.fillText(v.bt, 20, 405);
-    c.fillStyle = `rgba(255,255,255,${col})`; c.font = 'bold 22px sans-serif'; c.fillText('RR', 240, 340);
-    c.font = 'bold 64px sans-serif'; c.fillText(v.rr, 240, 405);
-    // 파형
-    c.strokeStyle = measured ? '#50ff78' : '#1f3a28'; c.lineWidth = 3; c.beginPath();
-    for (let x = 0; x < 360; x++) {
-      const ph = ((x + t * 90) % 120) / 120;
-      const y = 218 - (measured ? (ph < 0.08 ? -ph * 40 : ph < 0.12 ? (ph - 0.08) * 1500 : ph < 0.16 ? 60 - (ph - 0.12) * 1900 : Math.sin(ph * 6.3) * 4) : 0);
-      if (x === 0) c.moveTo(20, y); else c.lineTo(20 + x, y);
-    }
-    c.stroke();
+    // A 병실 모니터와 같은 배치: 상단 환자 줄 + 큰 NIBP + 맥박 + 체온. 혈압 커프만 감겨 있으므로 SpO₂·맥파는 표시하지 않는다
+    const c = monCanvas.getContext('2d'); const W = 640, H = 420; const F = 'sans-serif';
+    c.fillStyle = '#050a0d'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#0f1a20'; c.fillRect(0, 0, W, 40);
+    c.fillStyle = '#8fa3ad'; c.font = `20px ${F}`; c.textAlign = 'left'; c.fillText('SP 환자 (M/72) · 성인', 16, 28);
+    const v = measured ? { bp: '148/86', map: '(107)', hr: '106', bt: '38.4' } : { bp: '--/--', map: '(--)', hr: '--', bt: '--.-' };
+    const dim = measured ? 1 : 0.4;
+    c.fillStyle = `rgba(255,255,255,${dim})`; c.font = `bold 26px ${F}`; c.fillText('NIBP', 22, 90);
+    c.fillStyle = '#8fa3ad'; c.font = `18px ${F}`; c.fillText('mmHg · 수동 측정', 96, 90);
+    c.fillStyle = `rgba(255,255,255,${dim})`; c.font = `bold 104px ${F}`; c.fillText(v.bp, 22, 200);
+    c.font = `bold 38px ${F}`; c.fillText(v.map, 22, 248);
+    c.fillStyle = `rgba(61,255,122,${dim})`; c.font = `bold 26px ${F}`; c.fillText('PR', 440, 90);
+    c.fillStyle = '#8fa3ad'; c.font = `18px ${F}`; c.fillText('bpm', 486, 90);
+    c.fillStyle = `rgba(61,255,122,${dim})`; c.font = `bold 92px ${F}`; c.fillText(v.hr, 440, 180);
+    c.fillStyle = `rgba(255,209,102,${dim})`; c.font = `bold 24px ${F}`; c.fillText('TEMP', 22, 330);
+    c.font = `bold 56px ${F}`; c.fillText(`${v.bt} ℃`, 22, 392);
     monTex.needsUpdate = true;
   }
   drawMonitor(false);
@@ -283,8 +354,24 @@ export function buildRoom() {
       const sS = 0.28; // 세면대 길이 약 0.53 m
       // 문(z 0.73~1.68)을 열고 들어온 간호사의 오른쪽 = 문보다 -z쪽(침대 쪽)
       place(sink, sS, wall - 1.07 * sS / 2 - 0.01, 0.86 - 0.57 * sS, 0.35, Math.PI);
-      place(towel, 0.2, wall - 0.59 * 0.2 / 2, 1.42, 0.18, toRoom);
-      place(san, 0.13, wall - 1.27 * 0.13 / 2, 1.30, 0.52, toRoom);
+      place(towel, 0.2, wall - 0.59 * 0.2 / 2, 1.42, -0.04, toRoom);   // 거울(z 0.35) 왼쪽
+      place(san, 0.13, wall - 1.27 * 0.13 / 2, 1.30, 0.66, toRoom);   // 거울 오른쪽(문 쪽)
+      // 침대 발치의 이동식 손소독제 스탠드: 크롬 폴대 + 받침 + 소독제 펌프 용기
+      {
+        const stand = new THREE.Group(); stand.name = 'sanitizerStand'; stand.position.set(0.62, 0, 0.02);
+        const chrome = mat(0xcfd5d9, { metalness: 0.3, roughness: 0.35 });
+        const baseD = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.18, 0.025, 28), mat(0x3a4044, { roughness: 0.6 })); baseD.position.y = 0.0125; stand.add(baseD);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.95, 12), chrome); pole.position.y = 0.5; stand.add(pole);
+        const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.012, 24), chrome); tray.position.y = 0.97; stand.add(tray);
+        // 알코올 겔 손소독제 용기(흰 통 + 파란 라벨 + 펌프 머리)
+        const lblT = (() => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128; const c = cv.getContext('2d'); c.fillStyle = '#f7f9fa'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#1f6fb5'; c.fillRect(0, 20, 128, 50); c.fillStyle = '#fff'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillText('손소독제', 64, 55); c.fillStyle = '#3a4a52'; c.font = '16px sans-serif'; c.fillText('Hand Rub', 64, 95); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+        const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.042, 0.17, 24), new THREE.MeshStandardMaterial({ map: lblT, roughness: 0.4 })); bot.position.y = 0.976 + 0.085; stand.add(bot);
+        const sho = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.04, 0.03, 24), mat(0xf4f6f6, { roughness: 0.4 })); sho.position.y = 0.976 + 0.185; stand.add(sho);
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.03, 12), mat(0xe9eef0)); neck.position.y = 0.976 + 0.215; stand.add(neck);
+        const head = box(0.07, 0.02, 0.022, mat(0x1f6fb5, { roughness: 0.4 }), 0.015, 0.976 + 0.24, 0); stand.add(head);
+        const noz = box(0.03, 0.01, 0.01, mat(0x1f6fb5, { roughness: 0.4 }), 0.05, 0.976 + 0.228, 0); stand.add(noz);
+        station.add(stand);
+      }
       place(soap, 0.115, wall - 0.05, 0.86 + 0.95 * 0.115, 0.15, toRoom);
       stationFallback.visible = false;
     } catch (e) { console.warn('세면 코너 GLB 로드 실패(기본 상자로 대체):', e); }
@@ -308,27 +395,180 @@ export function buildRoom() {
   };
   const fixturesReady = loadFixtures();
 
-  // 시계 (캔버스 텍스처)
-  const clockCanvas = document.createElement('canvas');
-  clockCanvas.width = 256; clockCanvas.height = 96;
-  const clockTex = new THREE.CanvasTexture(clockCanvas);
-  clockTex.colorSpace = THREE.SRGBColorSpace;
-  const clock = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.5, 0.19),
-    new THREE.MeshBasicMaterial({ map: clockTex, toneMapped: false }),
-  );
-  clock.position.set(-w / 2 + 0.06, 2.25, 0.9);
-  clock.rotation.y = Math.PI / 2;
-  g.add(clock);
-
+  // 벽시계 (수납장 위 왼쪽 벽): 둥근 아날로그 시계, setClock('HH:MM')으로 시각이 바뀜
+  const clockHands = {};
+  {
+    const R = 0.16;
+    const cg = new THREE.Group(); cg.name = 'wallClock'; cg.position.set(XW + 0.004, 2.0, -1.45); cg.rotation.y = Math.PI / 2; g.add(cg);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.014, R + 0.014, 0.016, 40), mat(0x25292d, { roughness: 0.4, metalness: 0.3 })); rim.rotation.x = Math.PI / 2; rim.position.z = 0.008; cg.add(rim);
+    const ft = cvTex(512, 512, (c, W2, H2) => {
+      c.fillStyle = '#fdfdfb'; c.beginPath(); c.arc(W2 / 2, H2 / 2, W2 / 2, 0, 7); c.fill();
+      for (let k = 0; k < 60; k++) { const a = k / 60 * Math.PI * 2, big = k % 5 === 0, r1 = W2 / 2 - (big ? 44 : 26), r2 = W2 / 2 - 12;
+        c.strokeStyle = '#25292d'; c.lineWidth = big ? 9 : 3; c.beginPath(); c.moveTo(W2 / 2 + Math.sin(a) * r1, H2 / 2 - Math.cos(a) * r1); c.lineTo(W2 / 2 + Math.sin(a) * r2, H2 / 2 - Math.cos(a) * r2); c.stroke(); }
+      c.fillStyle = '#25292d'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `bold 52px ${FONT}`;
+      for (let n = 1; n <= 12; n++) { const a = n / 12 * Math.PI * 2; c.fillText(String(n), W2 / 2 + Math.sin(a) * 176, H2 / 2 - Math.cos(a) * 176 + 2); }
+    });
+    const face = new THREE.Mesh(new THREE.CircleGeometry(R, 48), new THREE.MeshStandardMaterial({ map: ft, roughness: 0.5 })); face.position.z = 0.0165; cg.add(face);
+    const hand = (len, wd, col, z) => { const pv = new THREE.Group(); pv.position.z = z; cg.add(pv); const m = box(wd, len, 0.003, mat(col, { roughness: 0.4 }), 0, len * 0.4, 0); pv.add(m); return pv; };
+    clockHands.h = hand(R * 0.5, 0.011, 0x1c1f22, 0.0185); clockHands.m = hand(R * 0.78, 0.007, 0x1c1f22, 0.0205);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.006, 16), mat(0xd32f2f)); cap.rotation.x = Math.PI / 2; cap.position.z = 0.0225; cg.add(cap);
+  }
   function setClock(text) {
-    const c = clockCanvas.getContext('2d');
-    c.fillStyle = '#10151c'; c.fillRect(0, 0, 256, 96);
-    c.fillStyle = '#ff5b4a'; c.font = 'bold 68px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(text, 128, 50);
-    clockTex.needsUpdate = true;
+    const m = /(\d+):(\d+)/.exec(text); if (!m || !clockHands.h) return;
+    const hh = +m[1] % 12, mm = +m[2];
+    clockHands.m.rotation.z = -(mm / 60) * Math.PI * 2;
+    clockHands.h.rotation.z = -((hh + mm / 60) / 12) * Math.PI * 2;
   }
   setClock('02:00');
+
+  // 벽 달력 (수납장 위, 머리 쪽 모서리): A 병실과 같은 3단 달력 — 2026년 11월 · 12월 · 2027년 1월 (가운데가 이번 달)
+  {
+    const CW = 0.3, CH = 0.66, K = 5 / 3;
+    const cg = new THREE.Group(); cg.name = 'wallCalendar'; cg.position.set(XW + 0.006, 1.78, -2.02); cg.rotation.y = Math.PI / 2; cg.scale.setScalar(K); g.add(cg);
+    cg.add(box(CW + 0.01, CH + 0.01, 0.006, mat(0xf4f4f0, { roughness: 0.7 }), 0, 0, 0));
+    const tex = cvTex(600, 1320, (c, W2, H2) => {
+      c.fillStyle = '#fbfbf8'; c.fillRect(0, 0, W2, H2);
+      c.save(); c.beginPath(); c.rect(0, 0, W2, 300); c.clip();
+      const sky = c.createLinearGradient(0, 0, 0, 300); sky.addColorStop(0, '#9ec9e6'); sky.addColorStop(1, '#e8f3fa'); c.fillStyle = sky; c.fillRect(0, 0, W2, 300);
+      c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(0, 270); c.quadraticCurveTo(200, 205, 360, 255); c.quadraticCurveTo(480, 290, 600, 232); c.lineTo(600, 300); c.lineTo(0, 300); c.fill();
+      for (const [tx, ty, sc] of [[190, 130, 0.95], [330, 170, 0.66], [440, 158, 0.52]]) {
+        c.fillStyle = '#2f6b4a';
+        for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(tx, ty - 70 * sc + k * 38 * sc); c.lineTo(tx - (42 + k * 18) * sc, ty - 10 * sc + k * 38 * sc); c.lineTo(tx + (42 + k * 18) * sc, ty - 10 * sc + k * 38 * sc); c.fill(); }
+        c.fillStyle = '#6b4a2e'; c.fillRect(tx - 7 * sc, ty + 100 * sc, 14 * sc, 22 * sc); c.fillStyle = '#e8c547'; c.beginPath(); c.arc(tx, ty - 78 * sc, 7 * sc, 0, 7); c.fill();
+      }
+      c.fillStyle = '#ffffff'; for (let k = 0; k < 40; k++) { c.beginPath(); c.arc((k * 97) % 600, (k * 53) % 230, 2 + (k % 3), 0, 7); c.fill(); }
+      c.restore();
+      const names = ['일', '월', '화', '수', '목', '금', '토'], x0 = 36, cw = (W2 - 72) / 7;
+      const dayCol = (col, hol) => hol || col === 0 ? '#d64541' : col === 6 ? '#3b6fb6' : '#2b343a';
+      const month = (ko, en, ty, ny, dy, rh, fs, nfs, first, days, hols, big) => {
+        c.textAlign = big ? 'center' : 'left'; c.textBaseline = 'alphabetic';
+        c.fillStyle = big ? '#c0392b' : '#39444b'; c.font = `bold ${big ? 78 : 42}px ${FONT}`; c.fillText(ko, big ? W2 / 2 : x0, ty);
+        c.fillStyle = '#6b7780'; c.font = `bold ${big ? 26 : 20}px Arial, Helvetica, sans-serif`;
+        if (big) c.fillText(en, W2 / 2, ty + 37); else c.fillText(en, x0 + 104, ty);
+        c.textAlign = 'center'; c.font = `bold ${nfs}px ${FONT}`;
+        names.forEach((n, k) => { c.fillStyle = k === 0 ? '#d64541' : k === 6 ? '#3b6fb6' : '#39444b'; c.fillText(n, x0 + cw * (k + 0.5), ny); });
+        c.strokeStyle = '#cfd6da'; c.lineWidth = 2; c.beginPath(); c.moveTo(x0, ny + 12); c.lineTo(W2 - x0, ny + 12); c.stroke();
+        c.font = `${fs}px ${FONT}`;
+        for (let d2 = 1; d2 <= days; d2++) {
+          const idx = first + d2 - 1, col = idx % 7, row = Math.floor(idx / 7), hol = hols[d2];
+          c.fillStyle = dayCol(col, hol); c.fillText(String(d2), x0 + cw * (col + 0.5), dy + row * rh);
+          if (hol) { c.fillStyle = '#d64541'; c.font = `${big ? 18 : 13}px ${FONT}`; c.fillText(hol, x0 + cw * (col + 0.5), dy + row * rh + (big ? 22 : 14)); c.font = `${fs}px ${FONT}`; }
+        }
+      };
+      month('11월', 'NOVEMBER 2026', 346, 386, 424, 31, 23, 19, 0, 30, {}, false);
+      c.fillStyle = '#eef3f6'; c.fillRect(0, 566, W2, 6); c.fillStyle = '#f2f5f4'; c.fillRect(0, 572, W2, 456);
+      month('12월', 'DECEMBER 2026', 636, 702, 752, 54, 34, 28, 2, 31, { 25: '성탄절' }, true);
+      c.fillStyle = '#eef3f6'; c.fillRect(0, 1028, W2, 6);
+      month('1월', 'JANUARY 2027', 1078, 1118, 1156, 31, 23, 19, 5, 31, { 1: '신정' }, false);
+    }, 8);
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); sheet.position.z = 0.0045; cg.add(sheet);
+    cg.add(box(0.045, 0.012, 0.012, mat(0x333a3f, { metalness: 0.4, roughness: 0.4 }), 0, CH / 2 + 0.002, 0.004));
+  }
+
+  // 침상 머리 위 벽: 병실 전등 스위치 · 전등 리모컨 거치대(코일선) · 에어컨 리모컨 거치대
+  {
+    const WZ = -d / 2 + 0.025; // 머리 벽 안쪽 면 z
+    const hg = new THREE.Group(); hg.name = 'headControls'; hg.position.set(0, 1.98, WZ + 0.002); hg.scale.setScalar(1.3); g.add(hg); // 앞면 = +z
+    const plate = mat(0xf1f1ed, { roughness: 0.45 });
+    // 전등 스위치 (2구 + 표지)
+    hg.add(box(0.09, 0.13, 0.012, plate, 0.72, 0, 0.006));
+    for (const dy of [0.03, -0.03]) { hg.add(box(0.032, 0.046, 0.008, mat(0xfbfbf8, { roughness: 0.35 }), 0.72, dy, 0.014)); hg.add(box(0.034, 0.002, 0.004, mat(0xb7b7b0), 0.72, dy + 0.0, 0.019)); }
+    const lbl = (txt, w2, h2, fg = '#4b5557', bg = '#ffffffcc', fs = 34) => { const t = cvTex(256, Math.round(256 * h2 / w2), (c, W2, H2) => { c.fillStyle = bg; c.fillRect(0, 0, W2, H2); c.fillStyle = fg; c.font = `bold ${fs}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, W2 / 2, H2 / 2 + 2); }); return new THREE.Mesh(new THREE.PlaneGeometry(w2, h2), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); };
+    const l1 = lbl('병실 조명', 0.09, 0.03); l1.position.set(0.72, -0.092, 0.013); hg.add(l1);
+    // 전등 리모컨 거치대: 흰 포켓 + 리모컨 + 아래로 늘어진 코일선
+    hg.add(box(0.075, 0.2, 0.03, plate, 0.4, 0, 0.015));
+    hg.add(box(0.058, 0.16, 0.012, mat(0xe3e3de, { roughness: 0.5 }), 0.4, -0.005, 0.034)); // 포켓 안쪽 그늘
+    const rem = box(0.044, 0.15, 0.016, mat(0xf7f7f4, { roughness: 0.4 }), 0.4, 0.012, 0.044); hg.add(rem);
+    for (let k = 0; k < 4; k++) hg.add(box(0.02, 0.018, 0.004, mat(k === 0 ? 0xd9534f : 0xb9c2c4), 0.4, 0.05 - k * 0.026, 0.054));
+    const l2 = lbl('전등리모컨', 0.11, 0.032, '#2a2f31', '#ffffff', 32); l2.position.set(0.4, -0.12, 0.031); hg.add(l2);
+    { // 코일선: 리모컨 아래에서 스위치 쪽으로 나선형으로 늘어짐
+      const pts = []; const N = 160;
+      for (let k = 0; k <= N; k++) { const t = k / N; const x = 0.4 + 0.015 + t * 0.30, y = -0.06 - Math.sin(t * Math.PI) * 0.16 - t * 0.02; const a = k * 0.55; pts.push(new THREE.Vector3(x + Math.cos(a) * 0.008, y, 0.046 + Math.sin(a) * 0.008)); }
+      const coil = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 400, 0.0016, 5), mat(0xe9e9e4, { roughness: 0.5 })); hg.add(coil);
+    }
+    // 에어컨 리모컨 거치대
+    hg.add(box(0.085, 0.2, 0.03, plate, -0.4, 0, 0.015));
+    hg.add(box(0.064, 0.17, 0.012, mat(0xe3e3de, { roughness: 0.5 }), -0.4, -0.005, 0.034));
+    const acr = box(0.05, 0.16, 0.016, mat(0xf5f5f2, { roughness: 0.4 }), -0.4, 0.012, 0.044); hg.add(acr);
+    hg.add(box(0.034, 0.03, 0.004, mat(0x2d3b44), -0.4, 0.07, 0.054));
+    hg.add(box(0.012, 0.012, 0.004, mat(0x3a8dde), -0.4, 0.03, 0.054)); hg.add(box(0.012, 0.012, 0.004, mat(0xd9534f), -0.4 + 0.02, 0.03, 0.054));
+    for (let k = 0; k < 3; k++) for (let m2 = 0; m2 < 3; m2++) hg.add(box(0.011, 0.011, 0.004, mat(0xb9c2c4), -0.4 - 0.016 + m2 * 0.016, 0.003 - k * 0.022, 0.054));
+    const l3 = lbl('에어컨 리모컨', 0.115, 0.032, '#2a2f31', '#ffffff', 30); l3.position.set(-0.4, -0.12, 0.031); hg.add(l3);
+  }
+
+  // 비상대피안내도 (오른쪽 벽, 문과 발치 모서리 사이)
+  {
+    const PW = 0.4, PH = 0.58;
+    const sg = new THREE.Group(); sg.name = 'evacMap'; sg.position.set(w / 2 - 0.025 - 0.006, 1.5, 2.12); sg.rotation.y = -Math.PI / 2; g.add(sg); // 앞면이 방 안쪽(-x)
+    const tex = cvTex(800, 1160, (c, W2, H2) => {
+      const rr = (x, y, ww, hh, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + ww, y, x + ww, y + hh, r); c.arcTo(x + ww, y + hh, x, y + hh, r); c.arcTo(x, y + hh, x, y, r); c.arcTo(x, y, x + ww, y, r); c.closePath(); };
+      c.fillStyle = '#6b5a52'; rr(0, 0, W2, H2, 60); c.fill(); c.fillStyle = '#efefee'; rr(26, 26, W2 - 52, H2 - 52, 42); c.fill();
+      c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = '#2b2b2b'; c.font = `bold 64px ${FONT}`; c.fillText('비상대피안내도', W2 / 2, 120); c.font = `30px ${FONT}`; c.fillText('Emergency Evacuation Route', W2 / 2, 162);
+      const MX = 70, MY = 200, MW = 400, MH = 560;
+      c.fillStyle = '#5c4a43'; c.fillRect(MX, MY, MW, MH);
+      c.fillStyle = '#f4f2f0'; c.fillRect(MX + 110, MY + 10, 80, MH - 20); c.fillRect(MX + 110, MY + 10, 220, 50); c.fillRect(MX + 110, MY + MH - 60, 220, 50);
+      c.strokeStyle = '#8a7870'; c.lineWidth = 2; c.strokeRect(MX + 10, MY + 10, 95, MH - 20); c.fillStyle = '#e8e2de'; c.font = `bold 24px ${FONT}`; c.fillText('병실', MX + 57, MY + MH / 2);
+      c.strokeRect(MX + 335, MY + 70, 55, 200); c.strokeRect(MX + 335, MY + 290, 55, 200);
+      c.fillStyle = '#f4f2f0'; c.fillRect(MX + 200, MY + 250, 125, 70); c.fillStyle = '#3a3a3a'; c.fillText('간호사실', MX + 262, MY + 294);
+      const stair = (x, y, n) => { c.fillStyle = '#3f9a4e'; c.fillRect(x, y, 125, 80); c.fillStyle = '#fff'; c.font = `bold 22px ${FONT}`; c.fillText('비상계단 ' + n, x + 62, y + 50); };
+      stair(MX + 200, MY + 70, 2); stair(MX + 200, MY + MH - 150, 1);
+      const arrow = (x1, y1, x2, y2) => { c.strokeStyle = '#d11f2a'; c.fillStyle = '#d11f2a'; c.lineWidth = 6; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); const a = Math.atan2(y2 - y1, x2 - x1); c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - 18 * Math.cos(a - 0.45), y2 - 18 * Math.sin(a - 0.45)); c.lineTo(x2 - 18 * Math.cos(a + 0.45), y2 - 18 * Math.sin(a + 0.45)); c.closePath(); c.fill(); };
+      arrow(MX + 150, MY + 380, MX + 150, MY + MH - 75); arrow(MX + 150, MY + MH - 35, MX + 250, MY + MH - 35); arrow(MX + 150, MY + 220, MX + 150, MY + 40); arrow(MX + 150, MY + 35, MX + 250, MY + 35);
+      const star = (x, y, R, col) => { c.fillStyle = col; c.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? R * 0.42 : R, a = k * Math.PI / 5 - Math.PI / 2; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.fill(); };
+      star(MX + 150, MY + 440, 26, '#d11f2a');
+      const KX = 500, KY = 210; c.strokeStyle = '#7a7a7a'; c.lineWidth = 3; rr(KX, KY, 240, 250, 22); c.stroke();
+      c.fillStyle = '#2b2b2b'; c.font = `bold 26px ${FONT}`; c.fillText('key-plan', KX + 120, KY + 40); c.font = `bold 40px ${FONT}`; c.fillText('1인실', KX + 120, KY + 160); c.font = `20px ${FONT}`; c.fillText('화재신고: 방재센터 (내선 119)', KX + 120, KY + 215);
+      const LY = 490; c.strokeStyle = '#7a7a7a'; rr(KX, LY, 240, 270, 22); c.stroke(); c.fillStyle = '#2b2b2b'; c.font = `bold 26px ${FONT}`; c.fillText('범 례', KX + 120, LY + 38);
+      c.textAlign = 'left'; c.font = `22px ${FONT}`; star(KX + 34, LY + 78, 16, '#d11f2a'); c.fillStyle = '#2b2b2b'; c.fillText('현위치', KX + 58, LY + 86);
+      c.fillStyle = '#d11f2a'; c.fillRect(KX + 18, LY + 124, 34, 6); c.fillStyle = '#2b2b2b'; c.fillText('대피방향', KX + 58, LY + 134); c.fillStyle = '#3f9a4e'; c.fillRect(KX + 18, LY + 160, 34, 24); c.fillStyle = '#2b2b2b'; c.fillText('비상계단', KX + 58, LY + 180);
+      c.textAlign = 'center'; c.fillStyle = '#c8202b'; c.fillRect(60, 800, W2 - 120, 58); c.fillStyle = '#fff'; c.font = `bold 32px ${FONT}`; c.fillText('비상(화재·재난) 발생 시 행동요령', W2 / 2, 840);
+      c.textAlign = 'left'; c.fillStyle = '#222'; c.font = `24px ${FONT}`;
+      ['1. 대피경로: 병실 → 복도 → 계단전실 → 비상계단', '2. 대피장소: 1층(피난층)', '3. 거동 가능 환자: 비상계단으로 대피', '4. 거동 불가 환자: 직원의 도움을 받아 대피', '5. 승강기는 사용하지 않음'].forEach((t, k) => c.fillText(t, 70, 900 + k * 40));
+    }, 4);
+    sg.add(new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.35 })));
+  }
+
+  // 세면대 거울 + 손위생 안내문 (오른쪽 벽, 세면대 바로 위)
+  {
+    const MW = 0.36, MH = 0.62;
+    const mg = new THREE.Group(); mg.name = 'sinkMirror'; mg.position.set(w / 2 - 0.025 - 0.012, 1.52, 0.35); mg.rotation.y = -Math.PI / 2; g.add(mg);
+    mg.add(box(MW + 0.03, MH + 0.03, 0.02, mat(0xb9c0c5, { metalness: 0.4, roughness: 0.4 }), 0, 0, 0));
+    const mt = cvTex(256, 440, (c, W2, H2) => {
+      const gr = c.createLinearGradient(0, 0, W2, H2); gr.addColorStop(0, '#e2edf1'); gr.addColorStop(0.5, '#c6d6dd'); gr.addColorStop(1, '#d9e5ea'); c.fillStyle = gr; c.fillRect(0, 0, W2, H2);
+      c.fillStyle = 'rgba(255,255,255,0.38)'; c.beginPath(); c.moveTo(W2 * 0.1, 0); c.lineTo(W2 * 0.34, 0); c.lineTo(W2 * 0.04, H2); c.lineTo(-W2 * 0.2, H2); c.fill(); c.beginPath(); c.moveTo(W2 * 0.45, 0); c.lineTo(W2 * 0.53, 0); c.lineTo(W2 * 0.23, H2); c.lineTo(W2 * 0.15, H2); c.fill();
+      c.fillStyle = '#ffffffe6'; c.fillRect(W2 * 0.18, H2 * 0.62, W2 * 0.64, H2 * 0.3); c.fillStyle = '#1f6fb5'; c.font = `bold 20px ${FONT}`; c.textAlign = 'center'; c.fillText('올바른 손위생 방법', W2 / 2, H2 * 0.62 + 26);
+      c.fillStyle = '#3d4a50'; c.font = `15px ${FONT}`; ['① 손바닥 ② 손등 ③ 손가락 사이', '④ 손가락 끝 ⑤ 엄지 ⑥ 손목', '비누 40~60초 · 알코올 20~30초'].forEach((t, k) => c.fillText(t, W2 / 2, H2 * 0.62 + 52 + k * 22));
+    });
+    const mir = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshStandardMaterial({ map: mt, metalness: 0.5, roughness: 0.12, emissive: 0x8fa5ae, emissiveIntensity: 0.22 })); mir.position.z = 0.0115; mg.add(mir);
+  }
+
+  // 쓰레기통 (세면대 옆 바닥): 갈색 통 + 입구에 걸친 흰 비닐봉투
+  {
+    const tg = new THREE.Group(); tg.name = 'trashCan'; tg.position.set(w / 2 - 0.2, 0, -0.1); tg.scale.setScalar(0.9); g.add(tg);
+    const R = 0.125, Hh = 0.34; const binM = new THREE.MeshStandardMaterial({ color: 0xb89a72, roughness: 0.75, side: THREE.DoubleSide });
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 0.93, Hh, 36, 1, true), binM); wall.position.y = Hh / 2; tg.add(wall);
+    const bt = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.93, R * 0.93, 0.006, 36), binM); bt.position.y = 0.003; tg.add(bt);
+    const rimT = new THREE.Mesh(new THREE.TorusGeometry(R, 0.004, 8, 40), mat(0x9d8260, { roughness: 0.7 })); rimT.rotation.x = Math.PI / 2; rimT.position.y = Hh; tg.add(rimT);
+    const bagM = new THREE.MeshStandardMaterial({ color: 0xf6f7f7, roughness: 0.5, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+    const b1 = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.012, R + 0.004, 0.07, 36, 1, true), bagM); b1.position.y = Hh - 0.02; tg.add(b1);
+    const b2 = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.004, R - 0.012, 0.18, 36, 1, true), bagM); b2.position.y = Hh - 0.1; tg.add(b2);
+  }
+
+  // 환자 슬리퍼 (침대 환자 오른쪽 바닥, 가지런히): 검은 슬라이드형, 앞코가 침대 바깥(-x)을 향함
+  {
+    const L2 = 0.27, W2 = 0.1; const blk = mat(0x1d1f22, { roughness: 0.85 });
+    const sh = new THREE.Shape();
+    sh.moveTo(-L2 / 2, 0); sh.bezierCurveTo(-L2 / 2, W2 * 0.42, -L2 * 0.2, W2 * 0.42, 0, W2 * 0.47); sh.bezierCurveTo(L2 * 0.3, W2 * 0.52, L2 / 2, W2 * 0.4, L2 / 2, 0);
+    sh.bezierCurveTo(L2 / 2, -W2 * 0.42, L2 * 0.3, -W2 * 0.5, 0, -W2 * 0.46); sh.bezierCurveTo(-L2 * 0.2, -W2 * 0.42, -L2 / 2, -W2 * 0.42, -L2 / 2, 0);
+    const soleGeo = new THREE.ExtrudeGeometry(sh, { depth: 0.022, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2, curveSegments: 20 }); soleGeo.rotateX(-Math.PI / 2);
+    const bandGeo = new THREE.CylinderGeometry(1, 1, 0.075, 24, 1, true, 0, Math.PI);
+    const sg = new THREE.Group(); sg.name = 'slippers'; g.add(sg);
+    [[-0.74, -0.52], [-0.74, -0.36]].forEach(([x, z]) => {
+      const s1 = new THREE.Group(); s1.position.set(x, 0.002, z); s1.rotation.y = Math.PI + 0.08; sg.add(s1); // 앞코(+x 로컬)가 -x 쪽
+      s1.add(new THREE.Mesh(soleGeo, blk));
+      const band = new THREE.Mesh(bandGeo, new THREE.MeshStandardMaterial({ color: 0x26282c, roughness: 0.8, side: THREE.DoubleSide })); band.rotation.z = Math.PI / 2; band.scale.set(0.035, 1, W2 * 0.5); band.position.set(L2 * 0.12, 0.026, 0); s1.add(band);
+    });
+  }
 
   // 조명: 야간 상태 ↔ 점등 상태
   const hemi = new THREE.HemisphereLight(0x8aa0c8, 0x202030, 0.35);

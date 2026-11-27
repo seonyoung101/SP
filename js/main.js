@@ -201,7 +201,7 @@ app = {
 };
 // 폼 패널이 app 객체의 메서드를 호출할 수 있도록 노출
 Promise.all([patient.ready, room.ready]).then(() => { const el = document.getElementById('loading'); if (el) el.remove(); });
-window.__sim = { get demo() { return demo; }, sc, ui, app, camera, rig, panels, patient, look: (y, p) => { yaw = y; pitch = p; } };
+window.__sim = { room, get demo() { return demo; }, sc, ui, app, camera, rig, panels, patient, look: (y, p) => { yaw = y; pitch = p; } };
 
 // ------------------------------------------------------------------ 입력 (마우스 + VR 컨트롤러)
 const raycaster = new THREE.Raycaster();

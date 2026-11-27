@@ -239,7 +239,7 @@ export function buildPatient() {
   }
 
   // ============================================================ Foley·소변주머니
-  const tubeM = std(0xe7eef1, { transparent: true, opacity: 0.85, roughness: 0.3 });
+  const tubeM = std(0xe7eef1, { transparent: true, opacity: 0.38, roughness: 0.12, depthWrite: false }); // 소변줄: 안이 비쳐 보이는 투명 튜브
   // 소변줄은 바지 허리(왼쪽 옆구리 앞)에서 나와 침대 옆으로 내려간다
   const FOLEY_TAIL = [[0.38, 0.84, -0.12], [0.52, 0.66, 0.1], [0.67, 0.52, 0.5]]; // 허리 쪽 → 소변백 유입관 (GLB 소변백이 로드되면 끝점을 바꾼다)
   const foleyPts = (tail) => [[0.15, 0.975, -0.25], [0.26, 0.965, -0.2], ...tail];
@@ -448,6 +448,20 @@ export function buildPatient() {
       backrest = new THREE.Group(); backrest.visible = false; bed.add(backrest);
       const wedge = rbox(0.72, 0.66, 0.1, std(0xdfe2ee, { roughness: 0.75 }), 0.04); wedge.position.set(0, 0.33, -0.31); backrest.add(wedge);
     }));
+    // 침상 난간: A 병실과 같은 rail.glb (버튼 패널이 바깥쪽). 길이 1.15 m, 윗면은 매트리스 위 약 31 cm
+    tasks.push(loadGLB('rail.glb').then((g) => {
+      const sx = 1.15 / 1.903, sy = 0.45 * 1.3, sz = 0.45; // 길이·높이·두께 배율
+      const hMod = 0.881 * sy;                             // 난간 전체 높이(모델 -0.329~0.552)
+      rails.forEach((r, i) => {
+        r.clear();
+        const side = i === 0 ? -1 : 1;                     // rails[0]: x -0.5(환자 오른쪽), rails[1]: x +0.5
+        const holder = new THREE.Group(); holder.rotation.y = side * Math.PI / 2;
+        const m = g.scene.clone(true); m.scale.set(sx, sy, sz); m.position.y = 0.329 * sy; holder.add(m);
+        holder.position.set(0, (MATTRESS_TOP + 0.31) - hMod - 0.73, 0); // rail 그룹 원점 = 매트리스 높이
+        r.add(holder);
+        r.position.z = 0.05;
+      });
+    }));
     // 수액 폴대 + 수액백(튜브 일체형) + 주입 펌프
     tasks.push(Promise.all([loadGLB('pole2.glb'), loadGLB('bag2.glb'), loadGLB('pump.glb')]).then(([pg, bg, pu]) => {
       pg.scene.traverse((o) => { if (o.isMesh) o.material.color.set(0xc9cfd4); });
@@ -456,9 +470,9 @@ export function buildPatient() {
       const plasticTube = std(0xe9f3f7, { transparent: true, opacity: 0.8, roughness: 0.25 });
       // 수액백: 폴대 갈고리에 걸고, 백에 붙은 줄 끝(루어)에서 펌프 입구까지 짧게 이어 준다
       const hookY = 1.80;
-      const sP = 0.28; const pcx = 0.30 * sP; const pcy = 0.93; // 펌프 크기·위치 (모델 클램프가 -x쪽)
+      const sP = 0.24; const pcx = 0.30 * sP; const pcy = 0.93; // 펌프 크기·위치 (모델 클램프가 -x쪽)
       const pumpIn = new THREE.Vector3(pcx + 0.23 * sP, pcy + 0.92 * sP, -0.01);
-      [[0.22, 0.4]].forEach(([x, sc], i) => {
+      [[0.22, 0.415]].forEach(([x, sc], i) => {
         const b = bg.scene.clone(true); b.scale.setScalar(sc);
         const y = hookY - 0.93 * sc; b.position.set(x, y, 0); pole.add(b);
         const luerY = y - 0.93 * sc;
