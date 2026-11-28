@@ -71,14 +71,16 @@ function buildIVPole() {
   const kn = new THREE.Mesh(new THREE.SphereGeometry(0.016, 24, 16), blue); kn.position.set(-0.002, 1.12, -0.03); g.add(kn); // 고정 나사 손잡이
   const st = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.03, 12), chrome); st.rotation.x = Math.PI / 2; st.position.set(0, 1.12, -0.018); g.add(st);
   const cap = new THREE.Mesh(new THREE.SphereGeometry(0.0165, 24, 16), chrome); cap.position.y = IVP_TOP; g.add(cap);
-  // 걸이 4갈래: 위로 휘었다가 바깥으로 뻗고 끝이 아래로 말린다
-  const prong = [[0.012, 0.0], [0.04, 0.028], [0.08, 0.034], [0.105, 0.014], [0.108, -0.016], [0.094, -0.034]];
+  // 걸이 4갈래: 허브에서 수평으로 곧게 뻗다가 끝이 아래로 작게 말린 J 갈고리 (실물 사진·기존 모양)
+  const prong = [[0.012, 0.0], [0.05, 0.003], [0.09, 0.004], [0.108, -0.002], [0.118, -0.016], [0.113, -0.032], [0.099, -0.036]];
   for (let k = 0; k < 4; k++) {
-    const pts = prong.map(([r, y]) => new THREE.Vector3(r, IVP_TOP - 0.004 + y, 0));
+    const pts = prong.map(([r, y]) => new THREE.Vector3(r, IVP_TOP - 0.006 + y, 0));
     const t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 48, 0.0036, 12, false), chrome);
     t.rotation.y = k * Math.PI / 2; g.add(t);
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.0036, 10, 8), chrome); tip.position.set(0.094 * Math.cos(-k * Math.PI / 2), IVP_TOP - 0.038, 0.094 * Math.sin(-k * Math.PI / 2)); g.add(tip);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.0036, 10, 8), chrome); tip.position.set(0.099 * Math.cos(-k * Math.PI / 2), IVP_TOP - 0.042, 0.099 * Math.sin(-k * Math.PI / 2)); g.add(tip);
   }
+  cyl(0.0135, 0.0135, 0.04, chrome, IVP_TOP - 0.005);          // 걸이 허브
+  cyl(0.0125, 0.0125, 0.03, dark, IVP_TOP - 0.075);           // 허브 아래 검은 칼라
   // 받침: 중앙 허브 + 5발 + 바퀴
   cyl(0.05, 0.062, 0.05, gray, 0.065, 48);
   cyl(0.026, 0.03, 0.1, dark, 0.14);
@@ -555,10 +557,10 @@ export function buildPatient() {
       glbBags = true;
       const plasticTube = std(0xe9f3f7, { transparent: true, opacity: 0.8, roughness: 0.25 });
       // 수액백: 폴대 갈고리에 걸고, 백에 붙은 줄 끝(루어)에서 펌프 입구까지 짧게 이어 준다
-      const hookY = IVP_TOP - 0.015;   // 걸이 갈고리 높이
+      const hookY = IVP_TOP - 0.03;   // 걸이 갈고리 높이
       const sP = 0.16; const pcx = 0.30 * sP; const pcy = 1.20; // 펌프: 크기 2/3, 화면 높이가 앉은 환자 어깨(약 1.27 m) 정도 // 펌프 크기·위치 (모델 클램프가 -x쪽)
       const pumpIn = new THREE.Vector3(pcx + 0.23 * sP, pcy + 0.92 * sP, -0.01);
-      [[IVP_AX + 0.105, 0.277]].forEach(([x, sc], i) => {
+      [[IVP_AX + 0.113, 0.277]].forEach(([x, sc], i) => {
         const b = bg.scene.clone(true); b.scale.setScalar(sc);
         const y = hookY - 0.93 * sc; b.position.set(x, y, 0); pole.add(b);
         const luerY = y - 0.93 * sc;
