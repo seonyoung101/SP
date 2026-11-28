@@ -728,12 +728,18 @@ export function buildPatient() {
       cuffHose = new THREE.Mesh(tubeGeo([[0, 0, 0], [0.1, 0, 0], [0.2, 0, 0]], 0.006), std(0x2b2f33, { roughness: 0.6 })); root.add(cuffHose);
       // SpO₂ 센서: 왼쪽 손 검지(혈압 커프 쪽 팔과 같은 쪽, 모니터 쪽)에 끼운 집게형 프로브 + 케이블이 모니터 SpO₂ 포트로 연결된다
       {
+        // 손가락 끝(검지)에 끼운 집게형 프로브: 위·아래 턱 + 뒤쪽 힌지, 케이블은 뒤(손목 쪽)로 나간다
         const spo = new THREE.Group(); spo.name = 'spo2Probe';
-        const body = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.05, 0.05, 3, 0.012), std(0xe9eef1, { roughness: 0.45 })); spo.add(body);
-        const cap = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.052, 0.052, 3, 0.012), std(0x2a6fb8, { roughness: 0.4 })); cap.position.x = -0.05; spo.add(cap);
-        const led = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 10, 8), new THREE.MeshStandardMaterial({ color: 0xff2a1a, emissive: 0xff2a1a, emissiveIntensity: 1.2 })); led.position.set(0.02, 0.0, 0.0255); spo.add(led);
-        const port = new THREE.Object3D(); port.position.set(-0.075, 0, 0); spo.add(port); spoHoseSrc = port;
-        spo.position.set(0.30, -0.028, -0.021); m.bones.lElbow.add(spo);   // 모델 좌표: 팔꿈치 뼈 기준 손끝 쪽
+        const shell = std(0xeef2f4, { roughness: 0.4 }); const shellD = std(0xb9c2c8, { roughness: 0.5 }); const pad = std(0x2c3136, { roughness: 0.9 });
+        const up = new THREE.Mesh(new RoundedBoxGeometry(0.056, 0.011, 0.03, 3, 0.0045), shell); up.position.set(0, 0.0185, 0); spo.add(up);
+        const lo = new THREE.Mesh(new RoundedBoxGeometry(0.056, 0.011, 0.03, 3, 0.0045), shellD); lo.position.set(0, -0.0185, 0); spo.add(lo);
+        const upPad = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.003, 0.02), pad); upPad.position.set(0.004, 0.0115, 0); spo.add(upPad);
+        const loPad = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.003, 0.02), pad); loPad.position.set(0.004, -0.0115, 0); spo.add(loPad);
+        const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.0105, 0.0105, 0.03, 16), shell); hinge.rotation.x = Math.PI / 2; hinge.position.set(-0.03, 0, 0); spo.add(hinge);
+        const nose = new THREE.Mesh(new RoundedBoxGeometry(0.016, 0.02, 0.026, 3, 0.006), std(0x2a6fb8, { roughness: 0.4 })); nose.position.set(-0.04, 0, 0); spo.add(nose); // 케이블 연결부(파란 커넥터)
+        const led = new THREE.Mesh(new THREE.SphereGeometry(0.0032, 10, 8), new THREE.MeshStandardMaterial({ color: 0xff2a1a, emissive: 0xff2a1a, emissiveIntensity: 1.2 })); led.position.set(0.012, 0.0245, 0); spo.add(led);
+        const port = new THREE.Object3D(); port.position.set(-0.05, 0, 0); spo.add(port); spoHoseSrc = port;
+        spo.position.set(0.378, -0.028, -0.021); m.bones.lElbow.add(spo);   // 모델 좌표: 팔꿈치 뼈 기준 손가락 끝 쪽
         spoHose = new THREE.Mesh(tubeGeo([[0, 0, 0], [0.1, 0, 0], [0.2, 0, 0]], 0.0032), std(0xd7dcdf, { roughness: 0.5 })); root.add(spoHose);
       }
       const put = (o, x, y, z) => { o.position.set(x, y, z); site.add(o); };
