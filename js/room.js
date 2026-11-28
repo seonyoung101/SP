@@ -134,6 +134,30 @@ export function buildRoom() {
   // 보호자 침상/의자, 협탁
   g.add(box(0.5, 0.75, 0.45, mat(0xc9b79a), 0.75, 0.375, -2.05)); // 협탁
   g.add(box(0.5, 0.03, 0.45, mat(0xe8dcc4), 0.75, 0.765, -2.05));
+  // 협탁 위: 종이컵 1개 + 충전 중인 핸드폰(윗 콘센트의 충전기와 케이블로 연결)
+  {
+    const TOP = 0.78;
+    const cup = new THREE.Group(); cup.name = 'paperCup'; cup.position.set(0.86, TOP, -1.97);
+    const H1 = 0.092, R1 = 0.034, R0 = 0.024;
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(R1, R0, H1, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0xf6f6f2, roughness: 0.85, side: THREE.DoubleSide })); body.position.y = H1 / 2; cup.add(body);
+    const bot = new THREE.Mesh(new THREE.CircleGeometry(R0, 24), mat(0xe9e8e2)); bot.rotation.x = -Math.PI / 2; bot.position.y = 0.002; cup.add(bot);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(R0 + (R1 - R0) * 0.66 + 0.0004, R0 + (R1 - R0) * 0.36 + 0.0004, 0.026, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0x3f7fc4, roughness: 0.8, side: THREE.DoubleSide })); band.position.y = H1 * 0.5; cup.add(band);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(R1, 0.0016, 8, 32), mat(0xfbfbf8, { roughness: 0.7 })); rim.rotation.x = Math.PI / 2; rim.position.y = H1; cup.add(rim);
+    g.add(cup);
+    // 핸드폰: 화면을 위로 누워 충전 중 (아래쪽 단자 = 벽 쪽 -z)
+    const ph = new THREE.Group(); ph.name = 'chargingPhone'; ph.position.set(0.575, TOP + 0.005, -2.1); g.add(ph);
+    const pbody = new THREE.Mesh(new RoundedBoxGeometry(0.072, 0.009, 0.15, 3, 0.004), mat(0x23272b, { roughness: 0.35, metalness: 0.4 })); ph.add(pbody);
+    const stex = cvTex(256, 530, (c, W2, H2) => {
+      c.fillStyle = '#05080c'; c.fillRect(0, 0, W2, H2);
+      const gr = c.createRadialGradient(W2 / 2, H2 * 0.55, 10, W2 / 2, H2 * 0.55, 220); gr.addColorStop(0, 'rgba(60,200,120,0.28)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, W2, H2);
+      c.fillStyle = '#e8eef2'; c.font = `bold 34px ${FONT}`; c.textAlign = 'center'; c.fillText('충전 중', W2 / 2, 120);
+      c.strokeStyle = '#6fe0a0'; c.lineWidth = 7; c.strokeRect(W2 / 2 - 58, 230, 112, 62); c.fillStyle = '#6fe0a0'; c.fillRect(W2 / 2 + 54, 247, 10, 28); c.fillRect(W2 / 2 - 50, 238, 62, 46);
+      c.fillStyle = '#e8eef2'; c.font = `bold 40px ${FONT}`; c.fillText('62%', W2 / 2, 360);
+    }, 4);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.066, 0.142), new THREE.MeshBasicMaterial({ map: stex, toneMapped: false })); scr.rotation.x = -Math.PI / 2; scr.position.y = 0.0047; ph.add(scr);
+    const conn = box(0.012, 0.004, 0.012, mat(0xd8dcde, { metalness: 0.7, roughness: 0.3 }), 0, 0, -0.081); ph.add(conn);
+    ph.rotation.y = 0;
+  }
 
   // 손 위생 코너 (뒤 벽, 왼쪽): GLB가 로드되기 전/실패 시에는 단순 상자로 대체
   const station = new THREE.Group(); station.name = 'handStation'; g.add(station);
@@ -156,12 +180,12 @@ export function buildRoom() {
       c.fillStyle = '#eef1f1'; c.beginPath(); c.arc(cx, 92, 31, 0, 7); c.fill();
       c.fillStyle = '#333'; c.beginPath(); c.arc(cx - 10, 92, 5, 0, 7); c.arc(cx + 10, 92, 5, 0, 7); c.fill();
     };
-    [62, 158].forEach(plug); // 220V 콘센트 2구
+    [1148, 1232].forEach(plug); // 220V 콘센트 2구: 오른쪽 끝(협탁 위)
     c.fillStyle = '#6b7476'; c.font = 'bold 20px sans-serif'; c.textAlign = 'center';
-    c.fillText('220V', 110, 170);
+    c.fillText('220V', 1190, 170);
     // 낙상주의 표지: 침대에서 떨어지는 사람 그림 + 문구 (직접 그린 단순 픽토그램)
     {
-      const X = 214, Y = 30, PW2 = 228, PH2 = 150;
+      const X = 372, Y = 30, PW2 = 228, PH2 = 150;
       c.fillStyle = '#fbfcfc'; rr(X, Y, PW2, PH2, 12); c.fill();
       c.strokeStyle = '#b9c1c3'; c.lineWidth = 3; c.stroke();
       c.lineCap = 'round'; c.lineJoin = 'round';
@@ -186,26 +210,26 @@ export function buildRoom() {
       c.textAlign = 'center'; c.lineCap = 'butt';
     }
     // 조명 스위치
-    c.fillStyle = '#cfd6d8'; rr(458, 50, 92, 84, 10); c.fill();
-    [470, 506].forEach((x) => { c.fillStyle = '#f7f9f9'; rr(x, 58, 32, 68, 6); c.fill(); c.strokeStyle = '#aab3b5'; c.lineWidth = 2; c.stroke(); });
-    c.fillStyle = '#6b7476'; c.fillText('조명', 504, 170);
+    c.fillStyle = '#cfd6d8'; rr(680, 50, 92, 84, 10); c.fill();
+    [692, 728].forEach((x) => { c.fillStyle = '#f7f9f9'; rr(x, 58, 32, 68, 6); c.fill(); c.strokeStyle = '#aab3b5'; c.lineWidth = 2; c.stroke(); });
+    c.fillStyle = '#6b7476'; c.fillText('조명', 726, 170);
     // NURSE CALL
-    c.fillStyle = '#e1e6e7'; rr(594, 50, 84, 84, 14); c.fill(); c.strokeStyle = '#b9c1c3'; c.lineWidth = 3; c.stroke();
-    c.fillStyle = '#a31f1f'; c.beginPath(); c.arc(636, 92, 25, 0, 7); c.fill();
-    c.fillStyle = '#d65a5a'; c.beginPath(); c.arc(628, 84, 8, 0, 7); c.fill();
-    c.fillStyle = '#6b7476'; c.fillText('NURSE CALL', 636, 170);
+    c.fillStyle = '#e1e6e7'; rr(860, 50, 84, 84, 14); c.fill(); c.strokeStyle = '#b9c1c3'; c.lineWidth = 3; c.stroke();
+    c.fillStyle = '#a31f1f'; c.beginPath(); c.arc(902, 92, 25, 0, 7); c.fill();
+    c.fillStyle = '#d65a5a'; c.beginPath(); c.arc(894, 84, 8, 0, 7); c.fill();
+    c.fillStyle = '#6b7476'; c.fillText('NURSE CALL', 902, 170);
     // OXYGEN
-    c.fillStyle = '#1f8a4d'; rr(758, 24, 152, 30, 4); c.fill();
-    c.fillStyle = '#fff'; c.font = 'bold 20px sans-serif'; c.fillText('OXYGEN · O₂', 834, 47);
-    c.fillStyle = '#2c3b35'; c.beginPath(); c.arc(834, 100, 36, 0, 7); c.fill();
-    c.fillStyle = '#1c8a4d'; c.beginPath(); c.arc(834, 100, 29, 0, 7); c.fill();
-    c.fillStyle = '#1a2a22'; c.beginPath(); c.arc(834, 100, 12, 0, 7); c.fill();
+    c.fillStyle = '#1f8a4d'; rr(24, 24, 152, 30, 4); c.fill();
+    c.fillStyle = '#fff'; c.font = 'bold 20px sans-serif'; c.fillText('OXYGEN · O₂', 100, 47);
+    c.fillStyle = '#2c3b35'; c.beginPath(); c.arc(100, 100, 36, 0, 7); c.fill();
+    c.fillStyle = '#1c8a4d'; c.beginPath(); c.arc(100, 100, 29, 0, 7); c.fill();
+    c.fillStyle = '#1a2a22'; c.beginPath(); c.arc(100, 100, 12, 0, 7); c.fill();
     // SUCTION
-    c.fillStyle = '#f2b400'; rr(960, 24, 126, 30, 4); c.fill();
-    c.fillStyle = '#5a4300'; c.font = 'bold 20px sans-serif'; c.fillText('SUCTION', 1023, 47);
-    c.fillStyle = '#4a3a10'; c.beginPath(); c.arc(1023, 100, 36, 0, 7); c.fill();
-    c.fillStyle = '#d29d00'; c.beginPath(); c.arc(1023, 100, 29, 0, 7); c.fill();
-    c.fillStyle = '#3a2d08'; c.beginPath(); c.arc(1023, 100, 12, 0, 7); c.fill();
+    c.fillStyle = '#f2b400'; rr(209, 24, 126, 30, 4); c.fill();
+    c.fillStyle = '#5a4300'; c.font = 'bold 20px sans-serif'; c.fillText('SUCTION', 272, 47);
+    c.fillStyle = '#4a3a10'; c.beginPath(); c.arc(272, 100, 36, 0, 7); c.fill();
+    c.fillStyle = '#d29d00'; c.beginPath(); c.arc(272, 100, 29, 0, 7); c.fill();
+    c.fillStyle = '#3a2d08'; c.beginPath(); c.arc(272, 100, 12, 0, 7); c.fill();
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const PW = 1.3, PH = PW * H / W;
     const body = box(PW, PH, 0.04, mat(0xdfe5e6, { roughness: 0.6 }), 0, 1.55, -d / 2 + 0.045);
@@ -213,6 +237,31 @@ export function buildRoom() {
     const face = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0 }));
     face.position.set(0, 1.55, -d / 2 + 0.0655);
     g.add(face);
+    // 콘센트에 꽂힌 것들: 오른쪽 콘센트 ① 핸드폰 충전기(협탁 위 핸드폰으로 연결), ② 활력징후 모니터 전원 플러그
+    {
+      const zP = -d / 2 + 0.0655, yO = 1.55 + (0.5 - 92 / 220) * PH;
+      const xO = (px) => (px / 1280 - 0.5) * PW;
+      const tubeAt = (pts, r, m) => { const o = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), pts.length * 12, r, 10), m); g.add(o); return o; };
+      const V = (x, y, z) => new THREE.Vector3(x, y, z);
+      // ① 충전기(흰색 어댑터): 콘센트에 꽂혀 벽면에서 튀어나옴, 아래쪽 USB 포트에서 케이블이 내려와 협탁 위 핸드폰으로 간다
+      const x1 = xO(1148);
+      const adM = mat(0xf4f5f5, { roughness: 0.4 });
+      const ad = new THREE.Mesh(new RoundedBoxGeometry(0.036, 0.046, 0.032, 3, 0.006), adM); ad.position.set(x1, yO, zP + 0.016); g.add(ad);
+      for (const dx of [-0.0095, 0.0095]) g.add(box(0.003, 0.012, 0.005, mat(0xb9bdc0, { metalness: 0.7, roughness: 0.3 }), x1 + dx, yO, zP + 0.002));
+      g.add(box(0.014, 0.006, 0.01, mat(0x2a2e31), x1, yO - 0.025, zP + 0.016)); // 아래 USB 포트 + 케이블 커넥터
+      const cabM = mat(0xf0f1f1, { roughness: 0.6 });
+      const CZ = -2.1;                      // 협탁 위 핸드폰 위치(아래 참조)
+      tubeAt([V(x1, yO - 0.028, zP + 0.016), V(x1 - 0.004, yO - 0.1, zP + 0.03), V(x1 - 0.01, yO - 0.45, zP + 0.05), V(x1 - 0.015, 1.0, zP + 0.06), V(x1 - 0.03, 0.83, zP + 0.1), V(0.585, 0.786, -2.26), V(0.575, 0.786, CZ - 0.083)], 0.0023, cabM);
+      // ② 활력징후 모니터 전원: 오른쪽 둘째 콘센트에 검은 플러그를 꽂고, 전원선은 아래로 처졌다가 바닥 쪽 스탠드로 이어진다
+      const x2 = xO(1232);
+      const plM = mat(0x1d2022, { roughness: 0.5 });
+      g.add(box(0.044, 0.05, 0.036, plM, x2, yO, zP + 0.018));
+      for (const dx of [-0.0095, 0.0095]) g.add(box(0.003, 0.012, 0.005, mat(0xb9bdc0, { metalness: 0.7, roughness: 0.3 }), x2 + dx, yO, zP + 0.002));
+      g.add(box(0.03, 0.03, 0.012, plM, x2, yO - 0.035, zP + 0.03)); // 플러그 아래로 나가는 케이블 보호부
+      const cordM = mat(0x16181a, { roughness: 0.55 });
+      const mon = V(1.464, 1.22, -1.55);     // 활력징후 모니터(스탠드) 뒷면의 전원 입구 근처
+      tubeAt([V(x2, yO - 0.04, zP + 0.034), V(x2 + 0.01, yO - 0.12, zP + 0.07), V(0.78, 1.22, -2.28), V(1.05, 1.08, -2.05), V(1.33, 1.1, -1.73), V(mon.x - 0.03, mon.y, mon.z - 0.02), mon], 0.0032, cordM);
+    }
     // 패널 위·아래 조명: 위쪽 띠등은 아래로, 아래쪽 띠등은 위로 패널 면을 비춘다 (항상 켜져 있는 야간 보조등)
     const stripM = new THREE.MeshBasicMaterial({ color: 0xfff1d6 });
     const zS = -d / 2 + 0.085;
