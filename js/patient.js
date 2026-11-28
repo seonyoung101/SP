@@ -96,7 +96,7 @@ function buildIVPole() {
 // 발쪽 담요: 두 다리 위에 얇게 걸쳐 두 다리 윤곽을 따라 가볍게 덮이고, 다리 바깥은 천이 매트리스 쪽으로 흘러내려 침대 옆면을 따라 늘어진다.
 // 좌표는 환자 모델(manGroup) 기준 — 발이 선 곳 z≈0.82~0.97, 발끝 높이 y≈0.10
 function buildFootBlanket(mat) {
-  const LEG = 0.15, X0 = LEG + 0.07 + 0.17, Z0 = -0.08, Z1 = 1.344, nx = 110, nz = 230;   // 다리 폭 + 옆으로 흘러내린 자락까지만(날개 없음), 길이는 매트리스 발쪽 끝(모델 z≈1.344 = 월드 -0.24)까지
+  const EDGE = 0.5, LEG = 0.15, X0 = EDGE + 0.025, Z0 = -0.08, Z1 = 1.344, nx = 190, nz = 230;   // 폭은 매트리스 가장자리(x=±0.5)까지 펼쳐 덮고 그 바깥은 1cm만 처진다, 길이는 매트리스 발쪽 끝(모델 z≈1.344 = 월드 -0.24)까지
   const geo = new THREE.PlaneGeometry(X0 * 2, Z1 - Z0, nx, nz);
   geo.rotateX(-Math.PI / 2);
   const p = geo.attributes.position;
@@ -107,21 +107,23 @@ function buildFootBlanket(mat) {
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i) + (Z0 + Z1) / 2, u = Math.abs(x);
     const top = T(z);
+    const rise = 0.75 * Math.max(0, 0.22 - z);                               // 허리 쪽은 등받이가 올라가 있어 매트리스 윗면이 비스듬히 올라온다 → 담요 가장자리도 따라 올린다
     const LEGZ = LEG + 0.07 * smooth(0.72, 0.9, z) * (1 - smooth(1.15, 1.3, z));   // 발 부근은 발목·발이 삐져나오지 않게 폭을 조금 넓힌다
     let h;
     const nearFoot = smooth(0.6, 0.85, z);                                   // 발 쪽은 발이 천을 밀어 올리므로 처짐·경사를 줄인다
     if (u < LEGZ) h = top + 0.004 * Math.sin(z * 11 + u * 20);                                  // 두 다리를 한 덩어리로 덮는다(사이 골 없음)
     else {
       const d = u - LEGZ;                                                       // 다리 바깥: 천이 흘러내려 매트리스에 닿는다
-      const floorY = Math.min(top, base + 0.004);
-      h = top - (top - floorY) * smooth(0.0, 0.15 + 0.03 * nearFoot, d) ** 1.15;
+      const floorY = Math.min(top, base + 0.004 + rise);
+      h = top - (top - floorY) * smooth(0.0, 0.30 + 0.04 * nearFoot, d) ** 1.15;
       // 흘러내리는 면의 큰 주름 + 잔주름 (아래로 갈수록 뚜렷)
       const sl = smooth(0.03, 0.14, d) * (1 - 0.6 * smooth(0.3, 0.4, d));
       h += (0.007 * Math.sin(z * 11 + u * 26) + 0.003 * Math.sin(z * 29 - u * 19) + 0.004 * Math.sin(z * 7 + u * 44)) * sl;
     }
     h += 0.035 * Math.exp(-(((u - 0.13) / 0.12) ** 2)) * Math.exp(-(((z - 0.95) / 0.16) ** 2));   // 발끝이 천 밖으로 비치지 않게 발 부분을 살짝 더 올린다
     h += 0.01 * Math.exp(-(((z - 0.04) / 0.035) ** 2)) * (1 - smooth(0.28, 0.42, u));   // 접어 올린 허리 가장자리 단
-    h = Math.max(h, base + 0.004);                                                        // 매트리스 윗면 아래로는 내려가지 않는다
+    h = Math.max(h, base + 0.004 + rise);                                                        // 매트리스 윗면 아래로는 내려가지 않는다
+    h -= 0.011 * smooth(EDGE - 0.01, EDGE + 0.02, u);                                    // 매트리스 가장자리 바깥은 약 1cm 만 처진다
     h -= 0.011 * smooth(Z1 - 0.035, Z1, z);                                               // 매트리스(시트) 끝 바깥으로는 약 1cm 만 처진다
     p.setX(i, x); p.setY(i, h); p.setZ(i, z);
   }
@@ -222,7 +224,7 @@ export function buildPatient() {
   const backDeck = new THREE.Group(); backDeck.position.set(0, 0.65, 0); bedHW.add(backDeck);
   const backMattress = rbox(0.9, 0.16, 1.0, mattM, 0.05); backMattress.position.set(0, 0, -0.5); backDeck.add(backMattress);
   const pillow = rbox(0.44, 0.11, 0.3, std(0xffffff, { roughness: 0.95 }), 0.05); pillow.position.set(0, 0.12, -0.86); backDeck.add(pillow);
-  const sheetFold = rbox(0.86, 0.035, 0.09, std(0xffffff, { roughness: 0.95 }), 0.015); sheetFold.position.set(0, MATTRESS_TOP + 0.235, 0.06); bed.add(sheetFold);
+  const sheetFold = rbox(0.86, 0.035, 0.09, std(0xffffff, { roughness: 0.95 }), 0.015); sheetFold.position.set(0, MATTRESS_TOP + 0.235, 0.06); sheetFold.visible = false; bed.add(sheetFold);   // 담요가 매트리스 폭 전체를 덮으므로 허리 쪽 흰 시트 접힘은 양옆으로 비쳐 나오지 않게 숨긴다
 
   // 난간 (올림/내림)
   const rails = [];
