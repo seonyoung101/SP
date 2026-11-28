@@ -356,22 +356,6 @@ export function buildRoom() {
       place(sink, sS, wall - 1.07 * sS / 2 - 0.01, 0.86 - 0.57 * sS, 0.35, Math.PI);
       place(towel, 0.2, wall - 0.59 * 0.2 / 2, 1.42, -0.04, toRoom);   // 거울(z 0.35) 왼쪽
       place(san, 0.13, wall - 1.27 * 0.13 / 2, 1.30, 0.66, toRoom);   // 거울 오른쪽(문 쪽)
-      // 침대 발치의 이동식 손소독제 스탠드: 크롬 폴대 + 받침 + 소독제 펌프 용기
-      {
-        const stand = new THREE.Group(); stand.name = 'sanitizerStand'; stand.position.set(0.62, 0, 0.02);
-        const chrome = mat(0xcfd5d9, { metalness: 0.3, roughness: 0.35 });
-        const baseD = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.18, 0.025, 28), mat(0x3a4044, { roughness: 0.6 })); baseD.position.y = 0.0125; stand.add(baseD);
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.95, 12), chrome); pole.position.y = 0.5; stand.add(pole);
-        const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.012, 24), chrome); tray.position.y = 0.97; stand.add(tray);
-        // 알코올 겔 손소독제 용기(흰 통 + 파란 라벨 + 펌프 머리)
-        const lblT = (() => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128; const c = cv.getContext('2d'); c.fillStyle = '#f7f9fa'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#1f6fb5'; c.fillRect(0, 20, 128, 50); c.fillStyle = '#fff'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillText('손소독제', 64, 55); c.fillStyle = '#3a4a52'; c.font = '16px sans-serif'; c.fillText('Hand Rub', 64, 95); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-        const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.042, 0.17, 24), new THREE.MeshStandardMaterial({ map: lblT, roughness: 0.4 })); bot.position.y = 0.976 + 0.085; stand.add(bot);
-        const sho = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.04, 0.03, 24), mat(0xf4f6f6, { roughness: 0.4 })); sho.position.y = 0.976 + 0.185; stand.add(sho);
-        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.03, 12), mat(0xe9eef0)); neck.position.y = 0.976 + 0.215; stand.add(neck);
-        const head = box(0.07, 0.02, 0.022, mat(0x1f6fb5, { roughness: 0.4 }), 0.015, 0.976 + 0.24, 0); stand.add(head);
-        const noz = box(0.03, 0.01, 0.01, mat(0x1f6fb5, { roughness: 0.4 }), 0.05, 0.976 + 0.228, 0); stand.add(noz);
-        station.add(stand);
-      }
       place(soap, 0.115, wall - 0.05, 0.86 + 0.95 * 0.115, 0.15, toRoom);
       stationFallback.visible = false;
     } catch (e) { console.warn('세면 코너 GLB 로드 실패(기본 상자로 대체):', e); }

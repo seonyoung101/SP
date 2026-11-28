@@ -448,6 +448,24 @@ export function buildPatient() {
       backrest = new THREE.Group(); backrest.visible = false; bed.add(backrest);
       const wedge = rbox(0.72, 0.66, 0.1, std(0xdfe2ee, { roughness: 0.75 }), 0.04); wedge.position.set(0, 0.33, -0.31); backrest.add(wedge);
     }));
+    // 거치형 손소독제(A 병실과 같은 방식): 침대 발치 풋보드 바깥면 오른쪽 끝(발치에서 봤을 때 오른쪽)에 철제 거치대로 고정
+    tasks.push(loadGLB('sanitizer_bed.glb').then((gl) => {
+      root.updateMatrixWorld(true);
+      const g = new THREE.Group(); g.name = 'bedSanitizer';
+      g.position.copy(root.worldToLocal(new THREE.Vector3(0.36, 0.70, -0.215 + 0.05)));
+      const steel = new THREE.MeshStandardMaterial({ color: 0x9aa4aa, metalness: 0.55, roughness: 0.35 });
+      const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
+      add(new THREE.BoxGeometry(0.12, 0.09, 0.006), steel, 0, 0.02, -0.043);                                    // 풋보드에 대는 고정판
+      for (const sx of [-0.045, 0.045]) add(new THREE.CylinderGeometry(0.0035, 0.0035, 0.012, 8), new THREE.MeshStandardMaterial({ color: 0x4f5a60 }), sx, 0.045, -0.047).rotation.x = Math.PI / 2;
+      add(new THREE.TorusGeometry(0.039, 0.004, 8, 28), steel, 0, 0.012, 0).rotation.x = Math.PI / 2;           // 병을 잡는 링
+      add(new THREE.BoxGeometry(0.014, 0.006, 0.034), steel, 0, 0.012, -0.028);                                 // 링-고정판 연결대
+      add(new THREE.CylinderGeometry(0.039, 0.039, 0.004, 24), steel, 0, -0.08, 0);                             // 병 받침
+      for (const sa of [-0.04, 0.04]) add(new THREE.CylinderGeometry(0.0025, 0.0025, 0.093, 6), steel, sa * 0.9, -0.034, 0);
+      const sc = gl.scene, box = new THREE.Box3().setFromObject(sc), k = 0.30 / (box.max.y - box.min.y), c = box.getCenter(new THREE.Vector3());
+      sc.scale.setScalar(k); sc.position.set(-c.x * k, -box.min.y * k - 0.078, -c.z * k);   // 바닥 가운데가 원점
+      const mdl = new THREE.Group(); mdl.add(sc); g.add(mdl);
+      root.add(g);
+    }));
     // 침상 난간: A 병실과 같은 rail.glb (버튼 패널이 바깥쪽). 길이 1.15 m, 윗면은 매트리스 위 약 31 cm
     tasks.push(loadGLB('rail.glb').then((g) => {
       const sx = 1.15 / 1.903, sy = 0.45 * 1.3, sz = 0.45; // 길이·높이·두께 배율
