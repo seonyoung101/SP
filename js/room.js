@@ -116,7 +116,7 @@ export function buildRoom() {
   const doorSlide = { open: 0, want: 0, openDist: DW + 0.04 };
   {
     const pink = mat(0xd9a8a4, { roughness: 0.55 }), pinkDk = mat(0xc4908c, { roughness: 0.55 });
-    const LX = w / 2 - 0.025 - 0.024; // 벽 안쪽 면 바로 앞
+    const LX = w / 2 + 0.025 + 0.02 + 0.004; // 문짝·레일은 벽 바깥(복도 쪽)에 있어 방 안에서는 보이지 않는다 (벽 두께만큼 안쪽으로 들어간 문틀 안에 문짝이 보인다)
     const LW = DW + 0.06, T = 0.04, WH0 = 1.425, WH1 = 1.715, WW = 0.07;  // 문짝 폭, 두께, 창 아래·위 높이, 창 폭
     const wzc = -LW / 2 + 0.17;      // 창 중심(손잡이 쪽 = 닫히는 쪽 모서리 가까이)
     const dpart = (dz, dy, z0, y0, m = pink) => { const o = box(T, dy, dz, m, LX, y0, z0); doorLeaf.add(o); return o; };
@@ -135,7 +135,7 @@ export function buildRoom() {
     // 손잡이 위 작은 잠금 구멍
     const lk = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.008, 16), steel); lk.rotation.z = Math.PI / 2; lk.position.set(LX - T / 2 - 0.003, 1.2, -LW / 2 + 0.2); doorLeaf.add(lk);
     // 위 레일(문짝 걸이)
-    g.add(box(0.06, 0.05, DW + 0.04 + doorSlide.openDist, mat(0xb7bfc2, { metalness: 0.5, roughness: 0.4 }), LX, DH + 0.04, DC + doorSlide.openDist / 2));
+    g.add(box(0.06, 0.05, LW + doorSlide.openDist, mat(0xb7bfc2, { metalness: 0.5, roughness: 0.4 }), LX, DH + 0.04, DC - doorSlide.openDist / 2)); // 복도 쪽 위 레일: 문짝은 -z(침대 머리 쪽) 방향으로 밀려 벽 뒤로 들어간다
     // 문틀: 문 구멍 둘레의 분홍 틀
     const fr = (dz, dy, z0, y0) => g.add(box(0.07, dy, dz, pinkDk, w / 2 - 0.02, y0, z0));
     fr(0.05, DH, DZ0 - 0.025, DH / 2); fr(0.05, DH, DZ1 + 0.025, DH / 2); fr(DW + 0.1, 0.05, DC, DH + 0.025);
@@ -152,7 +152,6 @@ export function buildRoom() {
     const cbase = new THREE.Mesh(new THREE.PlaneGeometry(CZ1 - CZ0, 0.1), bm(0xb7beba)); cbase.rotation.y = -Math.PI / 2; cbase.position.set(CX0 + CWD - 0.004, 0.05, (CZ0 + CZ1) / 2); cor.add(cbase);
     [CZ0, CZ1].forEach((zz, q) => { const e = new THREE.Mesh(new THREE.PlaneGeometry(CWD, CH), bm(q ? 0xd2d8d4 : 0xd2d8d4)); e.rotation.y = q ? Math.PI : 0; e.position.set(CX0 + CWD / 2, CH / 2, zz); cor.add(e); });  // 복도 양 끝
     for (const zz of [DC - 1.6, DC + 1.9]) { const dr = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 2.05), bm(0xc9b69a)); dr.rotation.y = -Math.PI / 2; dr.position.set(CX0 + CWD - 0.006, 1.025, zz); cor.add(dr); }    // 맞은편 병실 문
-    cor.add(box(0.03, CH - 0.02, 0.9 + 0.0, mat(0x8a948f), CX0 - 0.0, CH / 2, DZ0 - 0.46));      // 문 옆 바깥 벽면(복도 쪽 측벽) 시작선
     doorLeaf.position.z = DC;
   }
   // 문 위 피난구 유도등 (초록 바탕 + 달리는 사람 픽토그램). 밤에도 보이도록 조명 영향을 받지 않는 재질로 그린다
@@ -372,12 +371,28 @@ export function buildRoom() {
     part(zB, sec, H0 - 0.03, 0.03, D, 0, woodM);               // 칸 윗판
     part(zB, 0.01, 0.11, H0 - 0.14, D - 0.28, -0.14, white);   // 뒷판 (앞면에서 0.28 안쪽)
     cab.add(box(D - 0.26, 0.022, sec - 0.04, woodM, -0.01, 0.08 + (H0 - 0.11) / 2, zB)); // 가운데 선반
-    // 칸 안 소품: 위 칸에 물컵 2개·티슈, 아래 칸에 수건 뭉치
+    // 칸 안 소품: 위 칸에 물컵 2개·티슈, 아래 칸에 소형 냉장고
     const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.09, 16), mat(0xe9eef0, { roughness: 0.3, transparent: true, opacity: 0.9 })); cup.position.set(0.02, 0.08 + (H0 - 0.11) / 2 + 0.056, zB - 0.12); cab.add(cup);
     const cup2 = cup.clone(); cup2.position.z = zB - 0.05; cab.add(cup2);
     cab.add(box(0.11, 0.06, 0.1, mat(0xf4eef6, { roughness: 0.9 }), 0.0, 0.08 + (H0 - 0.11) / 2 + 0.042, zB + 0.12));
-    cab.add(box(0.2, 0.09, 0.3, mat(0xdfeaf0, { roughness: 0.95 }), -0.03, 0.11 + 0.045, zB));
-    cab.add(box(0.2, 0.012, 0.3, mat(0xc4d3dc, { roughness: 0.95 }), -0.03, 0.11 + 0.036, zB)); // 수건 접힌 줄
+    // 아래 칸: 소형 냉장고(원룸용 미니 냉장고) — 흰 본체 + 위 냉동실 문 + 세로 손잡이 + 아래 냉장실 문, 앞면은 방 안쪽(+x)
+    {
+      const fr = new THREE.Group(); fr.name = 'miniFridge'; fr.position.set(0.02, 0.11, zB); cab.add(fr);
+      const FW = 0.30, FH = 0.318, FL = 0.36;       // 깊이(x), 높이(y), 폭(z)
+      const fm = new THREE.Mesh(new RoundedBoxGeometry(FW, FH, FL, 3, 0.012), mat(0xf1f3f3, { roughness: 0.35 })); fm.position.set(0, FH / 2 + 0.002, 0); fr.add(fm);
+      const door = cvTex(512, 380, (c, W3, H3) => {
+        c.fillStyle = '#f4f6f6'; c.fillRect(0, 0, W3, H3);
+        c.strokeStyle = '#c3cacc'; c.lineWidth = 5; c.strokeRect(6, 6, W3 - 12, H3 - 12);
+        c.fillStyle = '#c3cacc'; c.fillRect(6, 112, W3 - 12, 6);                                   // 냉동실/냉장실 문 경계
+        c.fillStyle = '#6f7a7e'; c.font = `bold 26px ${FONT}`; c.textAlign = 'left'; c.fillText('MINI', 30, 60); c.font = `18px ${FONT}`; c.fillText('냉동', 30, 92); c.fillText('냉장 · 약품 보관 금지', 30, 150);
+        c.fillStyle = '#9aa6aa'; c.fillRect(W3 - 74, 30, 8, 54); c.fillRect(W3 - 74, 140, 8, 150);   // 손잡이(세로 홈)
+      });
+      const front = new THREE.Mesh(new THREE.PlaneGeometry(FL - 0.016, FH - 0.016), new THREE.MeshStandardMaterial({ map: door, roughness: 0.35 })); front.rotation.y = Math.PI / 2; front.position.set(FW / 2 + 0.0015, FH / 2 + 0.002, 0); fr.add(front);
+      const hm = mat(0xaab4b8, { metalness: 0.6, roughness: 0.3 });
+      fr.add(box(0.016, 0.05, 0.012, hm, FW / 2 + 0.012, FH * 0.8, -FL / 2 + 0.05));          // 위 문 손잡이
+      fr.add(box(0.016, 0.15, 0.012, hm, FW / 2 + 0.012, FH * 0.38, -FL / 2 + 0.05));         // 아래 문 손잡이
+      fr.add(box(0.004, 0.006, 0.006, mat(0x3be07a, { emissive: 0x3be07a, emissiveIntensity: 0.9 }), FW / 2 + 0.003, FH * 0.9, FL / 2 - 0.04)); // 작동 표시등
+    }
     // 걸레받이 + 흰 상판(앞으로 3 cm 튀어나옴)
     cab.add(box(D - 0.04, 0.08, L - 0.02, mat(0x4a3e33, { roughness: 0.8 }), -0.02, 0.04, 0));
     cab.add(box(D + 0.03, 0.04, L + 0.03, white, 0.015, H0 + 0.02, 0));
@@ -730,6 +745,22 @@ export function buildRoom() {
     }
   }
 
+  // 병실 전등 소등 스위치: 비상대피안내도 바로 아래 (오른쪽 벽)
+  {
+    const sg2 = new THREE.Group(); sg2.name = 'roomLightSwitch'; sg2.position.set(w / 2 - 0.025 - 0.004, 1.04, 0.5); sg2.rotation.y = -Math.PI / 2; g.add(sg2);  // 앞면이 방 안쪽(-x)을 향함
+    const pl = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.1, 0.014, 3, 0.006), mat(0xf1f2f0, { roughness: 0.45 })); pl.position.z = 0.007; sg2.add(pl);
+    const inner = box(0.082, 0.082, 0.004, mat(0xe2e5e3, { roughness: 0.5 }), 0, 0, 0.0145); sg2.add(inner);
+    for (const kx of [-0.022, 0.022]) {
+      sg2.add(box(0.03, 0.054, 0.006, mat(0xfafbfa, { roughness: 0.35 }), kx, 0, 0.019));
+      sg2.add(box(0.034, 0.058, 0.002, mat(0xbfc5c3, { roughness: 0.5 }), kx, 0, 0.0165));
+      sg2.add(box(0.012, 0.004, 0.002, mat(0x3a8dde, { emissive: 0x3a8dde, emissiveIntensity: 0.9 }), kx, 0.02, 0.0225)); // 위치 표시 LED
+    }
+    const lb = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.036), new THREE.MeshBasicMaterial({ map: cvTex(480, 144, (c, W3, H3) => {
+      c.fillStyle = '#ffffff'; c.fillRect(0, 0, W3, H3); c.strokeStyle = '#8a9093'; c.lineWidth = 6; c.strokeRect(3, 3, W3 - 6, H3 - 6);
+      c.fillStyle = '#23292c'; c.font = `bold 52px ${FONT}`; c.textAlign = 'center'; c.fillText('병실 전등 소등', W3 / 2, 70); c.font = `34px ${FONT}`; c.fillStyle = '#5b6567'; c.fillText('복도 · 병실', W3 / 2, 116);
+    }), toneMapped: false })); lb.position.set(0, -0.075, 0.001); sg2.add(lb);
+  }
+
   // 비상대피안내도 (오른쪽 벽, 문과 발치 모서리 사이)
   {
     const PW = 0.4, PH = 0.58;
@@ -788,18 +819,18 @@ export function buildRoom() {
       const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.162, 0.158, 0.035, 32), greyD); lip.scale.z = 0.86; lip.position.y = Hb + 0.005; b.add(lip);
       const dome = new THREE.Mesh(new THREE.SphereGeometry(0.158, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), grey); dome.scale.set(1, 0.5, 0.86); dome.position.y = Hb + 0.02; b.add(dome);
       const slot = box(0.2, 0.004, 0.06, mat(0x2d2f30), 0, Hb + 0.065, 0.075); slot.rotation.x = -0.35; b.add(slot);   // 앞쪽 스윙 투입구
-      if (kind === 0) { // 뚜껑 위 분리배출 스티커(흰 바탕 + 청록 머리띠)
+      if (kind === 0) { // 뚜껑 위 스티커(흰 바탕 + 청록 머리띠): 일반 쓰레기
         const st = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.11), new THREE.MeshStandardMaterial({ roughness: 0.6, map: lab(340, 220, (c, W3, H3) => {
           c.fillStyle = '#f4f5f3'; c.fillRect(0, 0, W3, H3); c.fillStyle = '#2bb3b6'; c.fillRect(0, 0, W3, 56);
-          c.fillStyle = '#fff'; c.font = `bold 30px ${FONT}`; c.textAlign = 'center'; c.fillText('일반 폐기물', W3 / 2, 40);
+          c.fillStyle = '#fff'; c.font = `bold 30px ${FONT}`; c.textAlign = 'center'; c.fillText('일반 쓰레기', W3 / 2, 40);
           c.fillStyle = '#3b4448'; c.font = `22px ${FONT}`; c.fillText('휴지 · 거즈 · 일회용품', W3 / 2, 100); c.fillText('음식물 · 병 · 캔 금지', W3 / 2, 135);
           [60, 130, 200, 270].forEach(x => { c.strokeStyle = '#8a9498'; c.lineWidth = 3; c.strokeRect(x - 20, 158, 40, 48); });
         }) }));
         st.rotation.x = -Math.PI / 2 + 0.18; st.position.set(0, Hb + 0.095, -0.02); b.add(st);
       } else { // 앞면 스티커: 노란 '일회용 기저귀…' + 흰 바탕 빨간 글씨
         const f1 = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.1), new THREE.MeshStandardMaterial({ roughness: 0.6, map: lab(300, 200, (c, W3, H3) => {
-          c.fillStyle = '#f3d63a'; c.fillRect(0, 0, W3, H3); c.fillStyle = '#c8221d'; c.font = `bold 34px ${FONT}`; c.textAlign = 'center';
-          c.fillText('일회용 기저귀는', W3 / 2, 60); c.fillText('이곳에 버려', W3 / 2, 110); c.fillText('주세요', W3 / 2, 160);
+          c.fillStyle = '#f3d63a'; c.fillRect(0, 0, W3, H3); c.fillStyle = '#2a5d9a'; c.font = `bold 40px ${FONT}`; c.textAlign = 'center';
+          c.fillText('분리수거', W3 / 2, 70); c.font = `bold 24px ${FONT}`; c.fillText('플라스틱 · 캔', W3 / 2, 120); c.fillText('종이 · 비닐', W3 / 2, 160);
         }) }));
         f1.position.set(0, Hb * 0.62, 0.115 * 0.82 + 0.017); f1.rotation.x = -0.08; b.add(f1);
         const f2 = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.06), new THREE.MeshStandardMaterial({ roughness: 0.6, map: lab(300, 120, (c, W3, H3) => {
@@ -810,24 +841,30 @@ export function buildRoom() {
       }
       return b;
     };
-    const A = swingBin(0); A.position.set(-0.9, 0, 0); tg.add(A);
-    const B = swingBin(1); B.position.set(-0.22, 0, 0); tg.add(B);
-    // 주황색 의료폐기물 박스 + 주황 비닐 + 바이오해저드 마크
+    const A = swingBin(0); A.position.set(-0.93, 0, 0); tg.add(A);
+    const B = swingBin(1); B.position.set(-0.6, 0, 0); tg.add(B);
+    // 의료폐기물(적출물) 전용 용기 — A 병실과 같은 모양: 흰 골판지 상자(앞·뒤면에 노란 바이오해저드 + 표) + 밖으로 접힌 주황 비닐 + 투명 아크릴 뚜껑 + 손잡이
     {
-      const bx = new THREE.Group(); const BW = 0.3, BH = 0.4;
-      const card = new THREE.MeshStandardMaterial({ color: 0xd9a27a, roughness: 0.85, side: THREE.DoubleSide });
-      [[BW, BH, 0, 0, BW / 2], [BW, BH, Math.PI, 0, -BW / 2], [BW, BH, Math.PI / 2, BW / 2, 0], [BW, BH, -Math.PI / 2, -BW / 2, 0]].forEach(([ww, hh, ry, px, pz]) => {
-        const pl = new THREE.Mesh(new THREE.PlaneGeometry(ww, hh), card); pl.rotation.y = ry; pl.position.set(px, hh / 2, pz); bx.add(pl);
+      const mw = new THREE.Group(); mw.name = 'medicalWasteBin'; mw.scale.setScalar(0.55); mw.position.set(-1.22, 0, 0); tg.add(mw);
+      const side = cvTex(256, 320, (c, W3, H3) => {
+        c.fillStyle = '#f7f7f4'; c.fillRect(0, 0, W3, H3);
+        c.save(); c.translate(W3 / 2, 120); c.strokeStyle = '#f2c200'; c.fillStyle = '#f2c200'; c.lineWidth = 9;
+        for (let i2 = 0; i2 < 3; i2++) { c.save(); c.rotate(i2 * 2 * Math.PI / 3); c.beginPath(); c.arc(0, -26, 26, 0, Math.PI * 2); c.stroke(); c.restore(); }
+        c.beginPath(); c.arc(0, 0, 34, 0, Math.PI * 2); c.lineWidth = 6; c.stroke();
+        c.beginPath(); c.arc(0, 0, 9, 0, Math.PI * 2); c.fillStyle = '#f7f7f4'; c.fill(); c.restore();
+        c.strokeStyle = '#333'; c.lineWidth = 2; c.strokeRect(22, 200, W3 - 44, 104);
+        c.fillStyle = '#222'; c.font = `bold 24px ${FONT}`; c.textAlign = 'center'; c.fillText('의료 폐기물 전용 용기', W3 / 2, 230);
+        c.font = `15px ${FONT}`;
+        c.beginPath(); c.moveTo(22, 242); c.lineTo(W3 - 22, 242); c.moveTo(22, 272); c.lineTo(W3 - 22, 272); c.moveTo(W3 / 2, 242); c.lineTo(W3 / 2, 304); c.stroke();
+        c.fillText('용기 용량 4 L', W3 / 4 + 11, 262); c.fillText('봉투: 의료폐기물', W3 * 3 / 4 - 11, 262);
+        c.fillText('사용 개시일', W3 / 4 + 11, 293); c.fillText('2026. 10. 31.', W3 * 3 / 4 - 11, 293);
       });
-      const bag = new THREE.MeshStandardMaterial({ color: 0xe9873c, roughness: 0.55, side: THREE.DoubleSide });
-      const bg = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.42, 4, 1, true), bag); bg.rotation.y = Math.PI / 4; bg.position.y = BH - 0.02; bx.add(bg);
-      const bgFold = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.06, 4, 1, true), bag); bgFold.rotation.y = Math.PI / 4; bgFold.position.y = BH + 0.19; bx.add(bgFold);
-      const hz = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.14), new THREE.MeshBasicMaterial({ transparent: true, map: lab(256, 256, (c, W3, H3) => {
-        c.strokeStyle = '#2a1a12'; c.fillStyle = '#2a1a12'; c.lineWidth = 10; c.translate(128, 128);
-        c.beginPath(); c.arc(0, 0, 18, 0, 7); c.stroke();
-        for (let k = 0; k < 3; k++) { c.save(); c.rotate(k * 2.094); c.beginPath(); c.arc(0, -62, 52, 0.35, 2.8); c.stroke(); c.beginPath(); c.arc(0, -62, 20, 0, 7); c.fill(); c.restore(); }
-      }) })); hz.position.set(0, BH + 0.1, 0.01 + BW / 2 - 0.01); bx.add(hz);
-      bx.position.set(-0.55, 0, 0); tg.add(bx);
+      const boxMat = new THREE.MeshStandardMaterial({ map: side, roughness: 0.9 });
+      const plain = mat(0xf2f1ec, { roughness: 0.9 });
+      const mbox = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.46, 0.36), [plain, plain, plain, plain, boxMat, boxMat]); mbox.position.y = 0.23; mw.add(mbox);
+      mw.add(box(0.38, 0.1, 0.38, new THREE.MeshStandardMaterial({ color: 0xf08a3c, roughness: 0.6, transparent: true, opacity: 0.85 }), 0, 0.43, 0));      // 상자 밖으로 접힌 주황 비닐
+      mw.add(box(0.44, 0.012, 0.44, new THREE.MeshStandardMaterial({ color: 0xdfeaf0, roughness: 0.1, transparent: true, opacity: 0.45 }), 0, 0.49, 0));       // 투명 아크릴 뚜껑
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.03, 0.03, 20), mat(0xbfc7cc, { metalness: 0.5 })); knob.position.set(0, 0.51, 0); mw.add(knob);   // 뚜껑 손잡이
     }
     tg.rotation.y = -Math.PI / 2; tg.position.set(w / 2 - 0.2, 0, 0); // 앞면이 병실 안쪽(-x)을 향하도록, 벽에 바짝
   }
@@ -868,7 +905,7 @@ export function buildRoom() {
     // 자동문: 사람이 문 앞 1.3 m 안으로 들어오면 열리고, 떠나면 닫힌다
     if (camPos) doorSlide.want = Math.hypot(camPos.x - (w / 2 - 0.9), camPos.z - DC) < 1.35 ? 1 : 0;
     doorSlide.open += (doorSlide.want - doorSlide.open) * Math.min(1, dt * 2.2);
-    doorLeaf.position.z = DC + doorSlide.open * doorSlide.openDist;
+    doorLeaf.position.z = DC - doorSlide.open * doorSlide.openDist;
     if (monMeasured) { monPhase += dt; if (((monPhase * 10) | 0) !== (((monPhase - dt) * 10) | 0)) drawMonitor(true, monPhase); }
     const k = Math.min(1, dt * 3);
     ceiling.intensity += ((lit ? 2.6 : 0) - ceiling.intensity) * k;

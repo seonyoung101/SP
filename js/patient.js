@@ -93,24 +93,35 @@ function buildIVPole() {
   return g;
 }
 
-// 발쪽 담요: 두 발(발가락 포함)과 정강이를 덮는다. 좌표는 환자 모델(manGroup) 기준 — 발이 선 곳 z≈0.82~0.97, 발끝 높이 y≈0.10
+// 발쪽 담요: 두 다리 위에 얇게 걸쳐 두 다리 윤곽을 따라 가볍게 덮이고, 다리 바깥은 천이 매트리스 쪽으로 흘러내려 침대 옆면을 따라 늘어진다.
+// 좌표는 환자 모델(manGroup) 기준 — 발이 선 곳 z≈0.82~0.97, 발끝 높이 y≈0.10
 function buildFootBlanket(mat) {
-  const X0 = 0.47, Z0 = -0.08, Z1 = 1.16, nx = 80, nz = 110;
+  const X0 = 0.535, Z0 = -0.08, Z1 = 1.22, nx = 180, nz = 120;
   const geo = new THREE.PlaneGeometry(X0 * 2, Z1 - Z0, nx, nz);
   geo.rotateX(-Math.PI / 2);
   const p = geo.attributes.position;
   const base = -0.14;                                   // 매트리스 위(모델 좌표)
-  // 허리(접어 올린 가장자리)에서 발끝까지 덮고, 발끝 쪽으로 늘어진다
-  const prof = [[-0.08, 0.150], [-0.02, 0.185], [0.04, 0.195], [0.12, 0.175], [0.30, 0.150], [0.45, 0.125], [0.60, 0.085], [0.72, 0.062], [0.82, 0.075], [0.88, 0.12], [0.93, 0.13], [0.985, 0.125], [1.03, 0.05], [1.08, -0.07], [1.16, base]];
-  const T = (z) => { for (let i = 1; i < prof.length; i++) if (z <= prof[i][0]) { const [z0, y0] = prof[i - 1], [z1, y1] = prof[i]; return y0 + (y1 - y0) * smooth(z0, z1, z); } return base; };
+  // 다리 위 담요 윗선(허리 쪽에서 발끝까지, 발끝에서 아래로 늘어진다) — 얇은 천이 다리 윤곽에 붙도록 이전보다 낮게
+  const prof = [[-0.08, 0.135], [-0.02, 0.165], [0.04, 0.172], [0.12, 0.158], [0.30, 0.135], [0.45, 0.120], [0.60, 0.084], [0.72, 0.064], [0.82, 0.088], [0.88, 0.140], [0.93, 0.158], [0.985, 0.166], [1.03, 0.152], [1.09, 0.115], [1.15, 0.03], [1.22, base - 0.03]];
+  const T = (z) => { for (let i = 1; i < prof.length; i++) if (z <= prof[i][0]) { const [z0, y0] = prof[i - 1], [z1, y1] = prof[i]; return y0 + (y1 - y0) * smooth(z0, z1, z); } return base - 0.03; };
+  const LEG = 0.10;                                      // 다리 중심선 x
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i) + (Z0 + Z1) / 2, ax = Math.abs(x);
-    const wide = 0.24 + 0.04 * (1 - smooth(0.0, 0.5, z));          // 몸통 쪽이 조금 더 넓게
-    const W = (1 - smooth(wide, wide + 0.15, ax)) * (1 - 0.15 * Math.exp(-((x / 0.06) ** 2)));
-    let h = base + 0.012 + (T(z) - base - 0.012) * W;
-    // 실물 같은 주름: 큰 접힘 + 잔주름
-    h += (0.010 * Math.sin(z * 17 + x * 9) + 0.006 * Math.sin(z * 41 + ax * 23) + 0.005 * Math.sin(x * 29 + z * 13)) * W;
-    h += 0.012 * Math.exp(-(((z - 0.04) / 0.035) ** 2)) * W;       // 접어 올린 허리 가장자리의 두툼한 단
+    const x = p.getX(i), z = p.getZ(i) + (Z0 + Z1) / 2, u = Math.abs(x);
+    const top = T(z);
+    let h;
+    const nearFoot = smooth(0.6, 0.85, z);                                   // 발 쪽은 발이 천을 밀어 올리므로 처짐·경사를 줄인다
+    if (u < LEG) h = top - 0.05 * (1 - nearFoot) * ((LEG - u) / LEG) ** 2;                    // 두 다리 사이: 천이 살짝 처진다
+    else {
+      const d = u - LEG;                                                       // 다리 바깥: 천이 흘러내려 매트리스에 닿는다
+      const floorY = Math.min(top, base + 0.022);
+      h = top - (top - floorY) * smooth(0.0, 0.33 + 0.27 * nearFoot, d);
+      // 흘러내리는 면의 큰 주름 + 잔주름 (아래로 갈수록 뚜렷)
+      const sl = smooth(0.03, 0.14, d) * (1 - 0.6 * smooth(0.3, 0.4, d));
+      h += (0.0085 * Math.sin(z * 15 + u * 34) + 0.005 * Math.sin(z * 37 - u * 23) + 0.004 * Math.sin(z * 9 + u * 60)) * sl;
+    }
+    h += 0.035 * Math.exp(-(((u - 0.13) / 0.12) ** 2)) * Math.exp(-(((z - 0.95) / 0.16) ** 2));   // 발끝이 천 밖으로 비치지 않게 발 부분을 살짝 더 올린다
+    h += 0.01 * Math.exp(-(((z - 0.04) / 0.035) ** 2)) * (1 - smooth(0.28, 0.42, u));   // 접어 올린 허리 가장자리 단
+    h -= 0.36 * smooth(0.497, 0.531, u);                                                  // 매트리스 가장자리(x≈±0.5)를 넘어 옆면을 따라 늘어짐(난간 안쪽 면 0.54 안쪽에서 멈춤)
     p.setX(i, x); p.setY(i, h); p.setZ(i, z);
   }
   geo.computeVertexNormals();
@@ -701,7 +712,7 @@ export function buildPatient() {
     // 환자 (남편 모델)
     tasks.push(loadMan(new URL('man.glb', ASSET_URL).href, { gown: qs.get('clothes') !== '1' }).then((m) => {
       man = m; manGroup = new THREE.Group(); manGroup.scale.setScalar(0.9); manGroup.add(m.mesh); bed.add(manGroup);
-      footBlanket = buildFootBlanket(new THREE.MeshStandardMaterial({ color: 0x9fbdd3, roughness: 1, metalness: 0, side: THREE.DoubleSide })); manGroup.add(footBlanket);
+      footBlanket = buildFootBlanket(new THREE.MeshStandardMaterial({ color: 0xa9c6da, roughness: 1, metalness: 0, side: THREE.DoubleSide })); manGroup.add(footBlanket);
       patient.visible = false; hipY = MATTRESS_TOP + 0.15;
       // 정맥주사 부위: 오른 손등 (소매가 아래팔을 덮고 있어서)
       const hf = new THREE.Group(); hf.position.set(-0.235, 0, 0); hf.quaternion.copy(HQ(+1)); m.bones.rElbow.add(hf);
