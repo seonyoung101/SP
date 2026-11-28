@@ -436,7 +436,7 @@ export function buildPatient() {
   const led = ball(0.007, ledM); led.position.set(0.05, -0.06, 0.052); pump.add(led);
   let pumpState = true;
   // 튜브 (펌프 → 환자): 끝점이 바뀔 때만 다시 만든다
-  const ivTube = new THREE.Mesh(tubeGeo([[0, 0, 0], [0, -0.1, 0], [0, -0.2, 0.1]], 0.007), std(0xdff0ff, { transparent: true, opacity: 0.8, roughness: 0.2 })); root.add(ivTube);
+  const ivTube = new THREE.Mesh(tubeGeo([[0, 0, 0], [0, -0.1, 0], [0, -0.2, 0.1]], 0.0042), std(0xdff0ff, { transparent: true, opacity: 0.8, roughness: 0.2 })); root.add(ivTube);
   const ivFreeEnd = new THREE.Object3D(); ivFreeEnd.position.set(-0.36, MATTRESS_TOP + 0.012, 0.12); bed.add(ivFreeEnd);
   const ivFreeHub = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.007, 0.03, 8), std(0x2d7fd6)); ivFreeHub.rotation.z = Math.PI / 2; ivFreeEnd.add(ivFreeHub);
   const pumpOut = new THREE.Vector3(pole.position.x, 1.07, pole.position.z + 0.04);
@@ -451,7 +451,7 @@ export function buildPatient() {
     const at = (t, sag) => { const q = pumpOut.clone().lerp(end, t); q.y -= sag * Math.sin(Math.PI * t); return q; };
     const p1 = pumpOut.clone(); p1.y -= 0.06;
     const pts = [pumpOut, p1, at(0.3, 0.14), at(0.55, 0.12), at(0.8, 0.06), end];
-    const geo = tubeGeo(pts, 0.007, 28);
+    const geo = tubeGeo(pts, 0.0042, 28);
     ivTube.geometry.dispose(); ivTube.geometry = geo;
   }
 
