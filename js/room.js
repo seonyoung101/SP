@@ -248,11 +248,6 @@ export function buildRoom() {
     c.fillStyle = '#cfd6d8'; rr(680, 50, 92, 84, 10); c.fill();
     [692, 728].forEach((x) => { c.fillStyle = '#f7f9f9'; rr(x, 58, 32, 68, 6); c.fill(); c.strokeStyle = '#aab3b5'; c.lineWidth = 2; c.stroke(); });
     c.fillStyle = '#6b7476'; c.fillText('조명', 726, 170);
-    // NURSE CALL
-    c.fillStyle = '#e1e6e7'; rr(860, 50, 84, 84, 14); c.fill(); c.strokeStyle = '#b9c1c3'; c.lineWidth = 3; c.stroke();
-    c.fillStyle = '#a31f1f'; c.beginPath(); c.arc(902, 92, 25, 0, 7); c.fill();
-    c.fillStyle = '#d65a5a'; c.beginPath(); c.arc(894, 84, 8, 0, 7); c.fill();
-    c.fillStyle = '#6b7476'; c.fillText('NURSE CALL', 902, 170);
     // OXYGEN
     c.fillStyle = '#1f8a4d'; rr(24, 24, 152, 30, 4); c.fill();
     c.fillStyle = '#fff'; c.font = 'bold 20px sans-serif'; c.fillText('OXYGEN · O₂', 100, 47);
@@ -351,9 +346,9 @@ export function buildRoom() {
     // 걸레받이 + 흰 상판(앞으로 3 cm 튀어나옴)
     cab.add(box(D - 0.04, 0.08, L - 0.02, mat(0x4a3e33, { roughness: 0.8 }), -0.02, 0.04, 0));
     cab.add(box(D + 0.03, 0.04, L + 0.03, white, 0.015, H0 + 0.02, 0));
-    // 환자 병실 전화기: 상판 위, 앞(+x)을 향한 검은 유선 전화기 (본체 + 경사진 키패드 + 송수화기 + 코일선)
+    // 환자 병실 전화기: 상판 위 벽 모서리(머리 쪽 벽·왼쪽 벽이 만나는 구석), 앞(+x)을 향한 검은 유선 전화기 (본체 + 경사진 키패드 + 송수화기 + 코일선)
     {
-      const ph = new THREE.Group(); ph.name = 'roomPhone'; ph.position.set(0.02, H0 + 0.04, -0.2); cab.add(ph);
+      const ph = new THREE.Group(); ph.name = 'roomPhone'; ph.position.set(-0.1, H0 + 0.04, -0.57); cab.add(ph);
       const blk = mat(0x1b1d1f, { roughness: 0.4 }), blk2 = mat(0x2b2e31, { roughness: 0.45 }), key = mat(0xd9dcdd, { roughness: 0.5 });
       const base = new THREE.Mesh(new RoundedBoxGeometry(0.17, 0.05, 0.22, 4, 0.012), blk); base.position.y = 0.025; ph.add(base);
       const padTex = cvTex(256, 320, (c, W2, H2) => {
@@ -665,7 +660,7 @@ export function buildRoom() {
 
     // 간호사 호출기(인터폰): 흰 본체 + 스피커 그릴 + 통화·해제·호출 버튼 + 마이크 + 송수화기(코일선으로 연결)
     {
-      const ng = new THREE.Group(); ng.name = 'nurseCallStation'; ng.position.set(-1.42, 1.28 - 1.18, 0); ng.scale.setScalar(1 / 0.8 * 0.8); hg.add(ng);
+      const ng = new THREE.Group(); ng.name = 'nurseCallStation'; ng.position.set((960 / 1280 - 0.5) * 1.3, 1.5565, -d / 2 + 0.0655); ng.scale.setScalar(0.5); g.add(ng); // 헤드월 패널 안: 조명 스위치와 220V 콘센트 사이(옛 빨간 호출 버튼 자리)
       const white = mat(0xf3f4f3, { roughness: 0.45 }), grey = mat(0xc9cfd0, { roughness: 0.5 });
       ng.add(box(0.36, 0.19, 0.018, white, 0, 0, 0.009));
       ng.add(box(0.36, 0.012, 0.02, grey, 0, 0.1, 0.01)); ng.add(box(0.36, 0.012, 0.02, grey, 0, -0.1, 0.01));
@@ -689,8 +684,8 @@ export function buildRoom() {
       const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
       const base = new THREE.CatmullRomCurve3([V3(-0.152, -0.07, 0.034), V3(-0.158, -0.16, 0.05), V3(-0.12, -0.31, 0.06), V3(-0.03, -0.40, 0.065), V3(0.07, -0.37, 0.06), V3(0.15, -0.24, 0.05), V3(0.152, -0.09, 0.04), V3(0.15, -0.045, 0.034)]);
       const pts = []; const N = 700; const up = V3(0, 0, 1);
-      for (let k = 0; k <= N; k++) { const t = k / N, c0 = base.getPoint(t), tg = base.getTangent(t).normalize(); const nrm = new THREE.Vector3().crossVectors(tg, up).normalize(); const bn = new THREE.Vector3().crossVectors(tg, nrm).normalize(); const a = k * 0.85; pts.push(c0.clone().addScaledVector(nrm, Math.cos(a) * 0.0075).addScaledVector(bn, Math.sin(a) * 0.0075)); }
-      ng.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 1400, 0.0016, 5), mat(0xf1f2f0, { roughness: 0.5 })));
+      for (let k = 0; k <= N; k++) { const t = k / N, c0 = base.getPoint(t), tg = base.getTangent(t).normalize(); const nrm = new THREE.Vector3().crossVectors(tg, up).normalize(); const bn = new THREE.Vector3().crossVectors(tg, nrm).normalize(); const a = k * 0.85; pts.push(c0.clone().addScaledVector(nrm, Math.cos(a) * 0.0095).addScaledVector(bn, Math.sin(a) * 0.0095)); }
+      ng.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 1400, 0.0026, 5), mat(0xf1f2f0, { roughness: 0.5 })));
     }
   }
 

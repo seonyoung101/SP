@@ -497,13 +497,14 @@ export function buildPatient() {
   // ============================================================ 상태
   let talk = 0; let blink = 0; let nextBlink = 2;
   let bedY = 0; const railY = [0, 0];
-  const cur = { a: 0.75, torso: -0.82, yaw: 0, knee: 0, hx: 0, hz: -0.15 };
+  const HEAD_UP = Math.PI / 6;   // 침대 상체 올림 30°
+  const cur = { a: HEAD_UP, torso: -(Math.PI / 2 - HEAD_UP), yaw: 0, knee: 0, hx: 0, hz: -0.15 };
   const T = {
-    half: { a: 0.75, torso: -(Math.PI / 2 - 0.75), yaw: 0, knee: 0, hx: 0, hz: -0.15 },
+    half: { a: HEAD_UP, torso: -(Math.PI / 2 - HEAD_UP), yaw: 0, knee: 0, hx: 0, hz: -0.15 },
     lying: { a: 0.12, torso: -(Math.PI / 2 - 0.12), yaw: 0, knee: 0, hx: 0, hz: -0.02 },
     edge: { a: 0.4, torso: -0.03, yaw: Math.PI / 2, knee: Math.PI / 2, hx: 0.2, hz: 0.4 },
   };
-  const ARM_OUT = 0.62; // 양팔을 몸통에서 바깥으로 벌려 팔이 몸통과 겹치지 않게
+  const ARM_OUT = 0.72; // 양팔을 몸통에서 바깥으로 벌려 팔이 몸통과 겹치지 않게
   const state = { time: 0, frame: 0 };
   let hipY = MATTRESS_TOP + 0.115;
   let footBlanket = null;
@@ -542,7 +543,7 @@ export function buildPatient() {
         if (hit) sheetY = bed.worldToLocal(hit.point.clone()).y;
       } catch (e) { /* 실패하면 MATTRESS_TOP 사용 */ }
       backrest = new THREE.Group(); backrest.visible = false; bed.add(backrest);
-      const wedge = rbox(0.72, 0.66, 0.1, std(0xdfe2ee, { roughness: 0.75 }), 0.04); wedge.position.set(0, 0.33, -0.31); backrest.add(wedge);
+      const wedge = rbox(0.36, 0.46, 0.1, std(0xcfdbe3, { roughness: 0.75 }), 0.04); wedge.position.set(0, 0.25, -0.31); backrest.add(wedge); // 환자 등 뒤에 완전히 가려지는 좁은 받침(옆·뒤에서 판이 보이지 않게)
     }));
     // 거치형 손소독제(A 병실과 같은 방식): 침대 발치 풋보드 바깥면 오른쪽 끝(발치에서 봤을 때 오른쪽)에 철제 거치대로 고정
     tasks.push(loadGLB('sanitizer_bed.glb').then((gl) => {
@@ -736,7 +737,7 @@ export function buildPatient() {
     B.pelvis.rotation.set(-Math.PI / 2, 0, 0);
     const bend = (cur.torso + Math.PI / 2) / 2;
     B.spine1.rotation.set(bend, 0, 0); B.spine2.rotation.set(bend, 0, torsoPivot.rotation.z);
-    const tilt = 0.14 * Math.min(1, Math.max(0, (cur.a - 0.12) / 0.63));
+    const tilt = 0.14 * Math.min(1, Math.max(0, (cur.a - 0.12) / (HEAD_UP - 0.12)));
     B.neck.rotation.set(tilt * 0.5, 0, 0);
     B.head.rotation.set(head.rotation.x + tilt * 0.5, head.rotation.y, 0);
     B.jaw.rotation.set(jaw.rotation.x * 0.15, 0, 0);
@@ -792,7 +793,7 @@ export function buildPatient() {
     const rT = pointing ? -1.15 : hallu ? -1.5 + Math.sin(t * 2.6) * 0.3 : calm ? -0.12 : -0.5 + Math.sin(t * 3.1) * 0.35 * amp;
     rArm.shoulder.rotation.x += (rT - rArm.shoulder.rotation.x) * k;
     rArm.elbow.rotation.x += ((pointing ? -0.45 : hallu ? -0.35 : -0.2) - rArm.elbow.rotation.x) * k;
-    rArm.shoulder.rotation.z += ((hallu ? (0.35 + Math.sin(t * 3.4) * 0.3) : -ARM_OUT) - rArm.shoulder.rotation.z) * k;
+    rArm.shoulder.rotation.z += ((hallu ? -(0.62 + Math.sin(t * 3.4) * 0.14) : -ARM_OUT) - rArm.shoulder.rotation.z) * k;
     const lT = calm ? -0.08 : -0.35 + Math.sin(t * 4.3) * 0.18 * amp;
     lArm.shoulder.rotation.x += (lT - lArm.shoulder.rotation.x) * k;
     lArm.elbow.rotation.x += ((calm ? -0.1 : -0.6) - lArm.elbow.rotation.x) * k;
