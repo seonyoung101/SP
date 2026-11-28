@@ -420,10 +420,11 @@ export function buildPatient() {
   function retubeIV(end) {
     if (end.distanceToSquared(lastEnd) < 1e-6) return;
     lastEnd.copy(end);
-    const d = pumpOut.clone().lerp(end, 0.12); d.y -= 0.07;
-    const mid1 = pumpOut.clone().lerp(end, 0.4); mid1.y -= 0.12;
-    const mid2 = pumpOut.clone().lerp(end, 0.75); mid2.y = Math.max(end.y + 0.04, mid2.y - 0.07);
-    const geo = tubeGeo([pumpOut, d, mid1, mid2, end], 0.007, 28);
+    // 펌프 아래에서 곧게 내려오다가 중력에 따라 완만하게 늘어져 손으로 — 꺾임 없이 한 줄
+    const at = (t, sag) => { const q = pumpOut.clone().lerp(end, t); q.y -= sag * Math.sin(Math.PI * t); return q; };
+    const p1 = pumpOut.clone(); p1.y -= 0.06;
+    const pts = [pumpOut, p1, at(0.3, 0.14), at(0.55, 0.12), at(0.8, 0.06), end];
+    const geo = tubeGeo(pts, 0.007, 28);
     ivTube.geometry.dispose(); ivTube.geometry = geo;
   }
 
@@ -559,13 +560,25 @@ export function buildPatient() {
       // 수액백: 폴대 갈고리에 걸고, 백에 붙은 줄 끝(루어)에서 펌프 입구까지 짧게 이어 준다
       const hookY = IVP_TOP - 0.03;   // 걸이 갈고리 높이
       const sP = 0.16; const pcx = 0.30 * sP; const pcy = 1.20; // 펌프: 크기 2/3, 화면 높이가 앉은 환자 어깨(약 1.27 m) 정도 // 펌프 크기·위치 (모델 클램프가 -x쪽)
-      const pumpIn = new THREE.Vector3(pcx + 0.23 * sP, pcy + 0.92 * sP, -0.01);
+      const pumpIn = new THREE.Vector3(pcx + 0.24 * sP, pcy + 0.74 * sP, -0.0145); // 펌프 윗면(본체 안쪽) 입구
       [[IVP_AX + 0.113, 0.277]].forEach(([x, sc], i) => {
         const b = bg.scene.clone(true); b.scale.setScalar(sc);
         const y = hookY - 0.93 * sc; b.position.set(x, y, 0); pole.add(b);
-        const luerY = y - 0.93 * sc;
-        const mx = (x + pumpIn.x) / 2;
-        const t = tube([[x, luerY + 0.01, 0], [x, luerY - 0.03, 0.006], [mx, luerY - 0.075, 0.022], [pumpIn.x + 0.012, pumpIn.y + 0.035, pumpIn.z + 0.01], [pumpIn.x, pumpIn.y, pumpIn.z]], 0.0055, plasticTube, 24); pole.add(t);
+        // 백에 붙은 줄 끝의 연결부(루어)를 잘라 내고, 같은 굵기의 줄 하나로 곧장 펌프 윗면까지 이어 준다 (중간 연결잭 없음)
+        root.updateMatrixWorld(true);
+        const CUT_Y = 1.43; const endW = new THREE.Vector3(); let endN = 0; const v = new THREE.Vector3();
+        b.traverse((o) => {
+          if (!o.isMesh || !o.geometry.index) return;
+          const pos = o.geometry.attributes.position, idx = o.geometry.index.array, wy = new Float32Array(pos.count);
+          for (let k = 0; k < pos.count; k++) { v.fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld); wy[k] = v.y; if (v.y >= CUT_Y && v.y < CUT_Y + 0.012) { endW.add(v); endN++; } }
+          const keep = [];
+          for (let k = 0; k < idx.length; k += 3) if ((wy[idx[k]] + wy[idx[k + 1]] + wy[idx[k + 2]]) / 3 >= CUT_Y) keep.push(idx[k], idx[k + 1], idx[k + 2]);
+          o.geometry = o.geometry.clone(); o.geometry.setIndex(keep);
+        });
+        if (endN) endW.multiplyScalar(1 / endN); else endW.set(0, CUT_Y, 0);
+        const e = pole.worldToLocal(endW);
+        const pts = [e, new THREE.Vector3(e.x, e.y - 0.035, e.z), new THREE.Vector3((e.x + pumpIn.x) / 2, (e.y + pumpIn.y) / 2 + 0.005, (e.z + pumpIn.z) / 2), new THREE.Vector3(pumpIn.x, pumpIn.y + 0.035, pumpIn.z), pumpIn];
+        pole.add(tube(pts, 0.0042, plasticTube, 24));
         if (i === 0) { dropAt.x = x; dropAt.y = y + 0.12 * sc; }
       });
       // 펌프: 폴대에 클램프로 고정 (모델 클램프가 -x쪽)
@@ -575,11 +588,21 @@ export function buildPatient() {
       const rc = new THREE.Raycaster(new THREE.Vector3(0.23 * sP, 0.42 * sP, 5), new THREE.Vector3(0, 0, -1));
       const hit = rc.intersectObject(pu.scene, true)[0];
       const zF = hit ? hit.point.z : 0.33 * sP;
+      // 펌프 본체에 붙어 있던 위·아래 줄 토막(연결잭처럼 보이던 부분)을 없애고, 줄이 본체에서 바로 나오게 한다
+      pu.scene.traverse((o) => {
+        if (!o.isMesh || !o.geometry.index) return;
+        const M = new THREE.Matrix4(); for (let n = o; n && n !== pu.scene; n = n.parent) { n.updateMatrix(); M.premultiply(n.matrix); }
+        const pos = o.geometry.attributes.position, idx = o.geometry.index.array, my = new Float32Array(pos.count), vv = new THREE.Vector3();
+        for (let k = 0; k < pos.count; k++) { vv.fromBufferAttribute(pos, k).applyMatrix4(M); my[k] = vv.y; }
+        const keep = [];
+        for (let k = 0; k < idx.length; k += 3) { const cy = (my[idx[k]] + my[idx[k + 1]] + my[idx[k + 2]]) / 3; if (cy <= 0.81 && cy >= -0.46) keep.push(idx[k], idx[k + 1], idx[k + 2]); }
+        o.geometry = o.geometry.clone(); o.geometry.setIndex(keep);
+      });
       pump.children.forEach((c) => { c.visible = false; }); pump.add(pu.scene);
       pumpScreen.geometry.dispose(); pumpScreen.geometry = new THREE.PlaneGeometry(0.36 * sP, 0.3 * sP);
       pumpScreen.position.set(0.23 * sP, 0.42 * sP, zF + 0.004); pumpScreen.visible = true; pump.add(pumpScreen);
       led.position.set(0.0, 0.66 * sP, zF + 0.002); led.scale.setScalar(0.6); led.visible = true; pump.add(led);
-      pumpOut.set(pole.position.x + pcx + 0.24 * sP, pcy - 0.96 * sP, pole.position.z);
+      pumpOut.set(pole.position.x + pcx + 0.24 * sP, pcy - 0.38 * sP, pole.position.z + 0.0125);
       lastEnd.set(1e9, 0, 0);
     }));
     // 소변백: 걸이·유입관·배출구·표본채취구가 일체형인 2000 mL 모델. 절차형 소변주머니를 대체하고 Foley를 유입관 끝에 이어 준다
