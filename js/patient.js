@@ -597,7 +597,7 @@ export function buildPatient() {
         const m = new THREE.Mesh(geo, railM); holder.add(m); return { x0, x1 };
       };
       plate(-0.52, 0.05, -0.12, 0.345, [0.09, 0.30, 0.40, 0.12]);   // 머리 쪽(크고 높은 판, 큰 손잡이 구멍)
-      const ft = plate(0.30, 0.63, -0.12, 0.295, [0.045, 0.2, 0.24, 0.085]); // 발 쪽(손잡이 판). 머리 쪽 판과의 사이(0.05~0.30)를 비워 소변백을 걸 자리로 쓴다
+      const ft = plate(0.30, 0.85, -0.17, 0.33, [0.06, 0.25, 0.31, 0.095]); // 발 쪽(손잡이 판). 머리 쪽 판과의 사이(0.05~0.30)를 비워 소변백을 걸 자리로 쓴다
       // 바깥면 침대 조작 리모컨 패널(위·아래 버튼 + 정지)
       const pw = 0.075, ph = 0.2;
       const rm = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshStandardMaterial({ map: remoteTex(), roughness: 0.5 }));
