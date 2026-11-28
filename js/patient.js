@@ -95,23 +95,50 @@ function buildIVPole() {
 
 // 발쪽 담요: 두 발(발가락 포함)과 정강이를 덮는다. 좌표는 환자 모델(manGroup) 기준 — 발이 선 곳 z≈0.82~0.97, 발끝 높이 y≈0.10
 function buildFootBlanket(mat) {
-  const X0 = 0.47, Z0 = 0.50, Z1 = 1.16, nx = 70, nz = 60;
+  const X0 = 0.47, Z0 = -0.08, Z1 = 1.16, nx = 80, nz = 110;
   const geo = new THREE.PlaneGeometry(X0 * 2, Z1 - Z0, nx, nz);
   geo.rotateX(-Math.PI / 2);
   const p = geo.attributes.position;
   const base = -0.14;                                   // 매트리스 위(모델 좌표)
-  const prof = [[0.50, 0.105], [0.60, 0.075], [0.72, 0.06], [0.82, 0.075], [0.88, 0.12], [0.93, 0.13], [0.985, 0.125], [1.03, 0.05], [1.08, -0.07], [1.16, base]];
-  const T = (z) => { for (let i = 1; i < prof.length; i++) if (z <= prof[i][0]) { const [z0, y0] = prof[i - 1], [z1, y1] = prof[i]; const u = smooth(z0, z1, z); return y0 + (y1 - y0) * u; } return base; };
+  // 허리(접어 올린 가장자리)에서 발끝까지 덮고, 발끝 쪽으로 늘어진다
+  const prof = [[-0.08, 0.150], [-0.02, 0.185], [0.04, 0.195], [0.12, 0.175], [0.30, 0.150], [0.45, 0.125], [0.60, 0.085], [0.72, 0.062], [0.82, 0.075], [0.88, 0.12], [0.93, 0.13], [0.985, 0.125], [1.03, 0.05], [1.08, -0.07], [1.16, base]];
+  const T = (z) => { for (let i = 1; i < prof.length; i++) if (z <= prof[i][0]) { const [z0, y0] = prof[i - 1], [z1, y1] = prof[i]; return y0 + (y1 - y0) * smooth(z0, z1, z); } return base; };
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i) + (Z0 + Z1) / 2, ax = Math.abs(x);
-    const W = (1 - smooth(0.25, 0.40, ax)) * (1 - 0.2 * Math.exp(-((x / 0.06) ** 2)));
+    const wide = 0.24 + 0.04 * (1 - smooth(0.0, 0.5, z));          // 몸통 쪽이 조금 더 넓게
+    const W = (1 - smooth(wide, wide + 0.15, ax)) * (1 - 0.15 * Math.exp(-((x / 0.06) ** 2)));
     let h = base + 0.012 + (T(z) - base - 0.012) * W;
-    h += 0.004 * Math.sin(z * 31 + ax * 17) * W + 0.003 * Math.sin(x * 25 + z * 11) * W; // 잔주름
+    // 실물 같은 주름: 큰 접힘 + 잔주름
+    h += (0.010 * Math.sin(z * 17 + x * 9) + 0.006 * Math.sin(z * 41 + ax * 23) + 0.005 * Math.sin(x * 29 + z * 13)) * W;
+    h += 0.012 * Math.exp(-(((z - 0.04) / 0.035) ** 2)) * W;       // 접어 올린 허리 가장자리의 두툼한 단
     p.setX(i, x); p.setY(i, h); p.setZ(i, z);
   }
   geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, mat); m.name = 'footBlanket';
   return m;
+}
+
+function roundedPath(x, y, w, h, r, p = new THREE.Path()) {
+  r = Math.min(r, w / 2, h / 2);
+  p.moveTo(x + r, y); p.lineTo(x + w - r, y); p.absarc(x + w - r, y + r, r, -Math.PI / 2, 0, false);
+  p.lineTo(x + w, y + h - r); p.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2, false);
+  p.lineTo(x + r, y + h); p.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI, false);
+  p.lineTo(x, y + r); p.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5, false);
+  return p;
+}
+function roundedShape(x, y, w, h, r) { return roundedPath(x, y, w, h, r, new THREE.Shape()); }
+// 침대 조작 리모컨 패널 그림 (머리/발 올림·내림, 높이, 정지)
+function remoteTex() {
+  const c = document.createElement('canvas'); c.width = 150; c.height = 400; const g = c.getContext('2d');
+  g.fillStyle = '#f4f2eb'; g.fillRect(0, 0, 150, 400);
+  g.strokeStyle = '#c9c5b8'; g.lineWidth = 4; g.strokeRect(4, 4, 142, 392);
+  const btn = (cx, cy, up, col) => { g.fillStyle = col || '#dfe3e6'; g.beginPath(); g.arc(cx, cy, 25, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#a9b0b5'; g.lineWidth = 3; g.stroke();
+    g.fillStyle = '#39434a'; g.beginPath(); if (up) { g.moveTo(cx, cy - 11); g.lineTo(cx + 13, cy + 8); g.lineTo(cx - 13, cy + 8); } else { g.moveTo(cx, cy + 11); g.lineTo(cx + 13, cy - 8); g.lineTo(cx - 13, cy - 8); } g.closePath(); g.fill(); };
+  g.fillStyle = '#6a737a'; g.font = 'bold 20px sans-serif'; g.textAlign = 'center';
+  g.fillText('HEAD', 75, 28); btn(75, 70, true); btn(75, 128, false);
+  g.fillText('FOOT', 75, 178); btn(75, 218, true); btn(75, 276, false);
+  g.fillText('HEIGHT', 75, 326); btn(38, 362, true); btn(112, 362, false);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
 function buildBlanket(mat) {
@@ -148,6 +175,7 @@ export function buildPatient() {
   const metal = std(0xc4ccd2, { roughness: 0.35, metalness: 0.7 });
   const darkM = std(0x2b2f33, { roughness: 0.7 });
   const plastic = std(0xeef2f4, { roughness: 0.5 });
+  const railM = std(0xe7e0d1, { roughness: 0.5 }); // 크림색 난간 플라스틱
   const wood = std(0xb48b5c, { roughness: 0.7 });
   const woodInner = std(0xcaa57a, { roughness: 0.75 });
 
@@ -537,20 +565,32 @@ export function buildPatient() {
       const mdl = new THREE.Group(); mdl.add(sc); g.add(mdl);
       bed.add(g);
     }));
-    // 침상 난간: A 병실과 같은 rail.glb (버튼 패널이 바깥쪽). 길이 1.15 m, 윗면은 매트리스 위 약 31 cm
-    tasks.push(loadGLB('rail.glb').then((g) => {
-      const sx = 1.15 / 1.903, sy = 0.45 * 1.3, sz = 0.45; // 길이·높이·두께 배율
-      const hMod = 0.881 * sy;                             // 난간 전체 높이(모델 -0.329~0.552)
-      rails.forEach((r, i) => {
-        r.clear();
-        const side = i === 0 ? -1 : 1;                     // rails[0]: x -0.5(환자 오른쪽), rails[1]: x +0.5
-        const holder = new THREE.Group(); holder.rotation.y = side * Math.PI / 2;
-        const m = g.scene.clone(true); m.scale.set(sx, sy, sz); m.position.y = 0.329 * sy; holder.add(m);
-        holder.position.set(0, (MATTRESS_TOP + 0.31) - hMod - 0.73, 0); // rail 그룹 원점 = 매트리스 높이
-        r.add(holder);
-        r.position.z = 0.05;
-      });
-    }));
+    // 침상 난간: 실물 병원 침대처럼 크림색 플라스틱 판 2장(머리 쪽 큰 판 + 발 쪽 손잡이 판), 둥근 손잡이 구멍, 바깥면에 침대 조작 리모컨 패널
+    rails.forEach((r, i) => {
+      r.clear();
+      const side = i === 0 ? -1 : 1;                       // rails[0]: x -0.5(환자 오른쪽), rails[1]: x +0.5
+      const holder = new THREE.Group(); holder.rotation.y = side * Math.PI / 2; r.add(holder);
+      r.position.z = 0.05;
+      // 판 좌표: x = 길이 방향(홀더 회전 후 월드 z와 -side 비례), y = 높이(매트리스 기준)
+      const lx = (z) => -side * (z - 0.05);
+      const plate = (z0, z1, yb, yt, hole) => {
+        const x0 = Math.min(lx(z0), lx(z1)), x1 = Math.max(lx(z0), lx(z1));
+        const sh = roundedShape(x0, yb, x1 - x0, yt - yb, 0.07);
+        sh.holes.push(roundedPath(x0 + hole[0], yb + hole[1], hole[2], hole[3], Math.min(hole[2], hole[3]) / 2 - 0.001));
+        const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 5, curveSegments: 28 });
+        geo.translate(0, 0, -0.009);
+        const m = new THREE.Mesh(geo, railM); holder.add(m); return { x0, x1 };
+      };
+      plate(-0.52, 0.05, -0.12, 0.345, [0.09, 0.30, 0.40, 0.12]);   // 머리 쪽(크고 높은 판, 큰 손잡이 구멍)
+      const ft = plate(0.13, 0.63, -0.12, 0.295, [0.07, 0.27, 0.36, 0.085]); // 발 쪽(손잡이 판)
+      // 바깥면 침대 조작 리모컨 패널(위·아래 버튼 + 정지)
+      const pw = 0.075, ph = 0.2;
+      const rm = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshStandardMaterial({ map: remoteTex(), roughness: 0.5 }));
+      rm.position.set((ft.x0 + ft.x1) / 2 + 0.0, 0.03, 0.0285); holder.add(rm);
+      const rmBack = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.012, ph + 0.012, 0.004), std(0xf3f1ea, { roughness: 0.5 }));
+      rmBack.position.set(rm.position.x, 0.03, 0.0265); holder.add(rmBack);
+      holder.position.y = 0; // 판 아래쪽이 매트리스 옆면을 덮는다
+    });
     // 수액 폴대 + 수액백(튜브 일체형) + 주입 펌프
     tasks.push(Promise.all([Promise.resolve(null), loadGLB('bag2.glb'), loadGLB('pump.glb')]).then(([pg, bg, pu]) => {
       // 수액 폴대: 실물처럼 가는 크롬 기둥 + 끝이 말린 4갈래 걸이 + 슬라이드 고정 칼라/나사 + 회색 5발 받침(바퀴). 전부 매끈한 곡면
@@ -646,7 +686,7 @@ export function buildPatient() {
     // 환자 (남편 모델)
     tasks.push(loadMan(new URL('man.glb', ASSET_URL).href, { gown: qs.get('clothes') !== '1' }).then((m) => {
       man = m; manGroup = new THREE.Group(); manGroup.scale.setScalar(0.9); manGroup.add(m.mesh); bed.add(manGroup);
-      footBlanket = buildFootBlanket(new THREE.MeshStandardMaterial({ color: 0xc9dccf, roughness: 1, metalness: 0, side: THREE.DoubleSide })); manGroup.add(footBlanket);
+      footBlanket = buildFootBlanket(new THREE.MeshStandardMaterial({ color: 0x9fbdd3, roughness: 1, metalness: 0, side: THREE.DoubleSide })); manGroup.add(footBlanket);
       patient.visible = false; hipY = MATTRESS_TOP + 0.15;
       // 정맥주사 부위: 오른 손등 (소매가 아래팔을 덮고 있어서)
       const hf = new THREE.Group(); hf.position.set(-0.235, 0, 0); hf.quaternion.copy(HQ(+1)); m.bones.rElbow.add(hf);
