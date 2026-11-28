@@ -96,7 +96,7 @@ function buildIVPole() {
 // 발쪽 담요: 두 다리 위에 얇게 걸쳐 두 다리 윤곽을 따라 가볍게 덮이고, 다리 바깥은 천이 매트리스 쪽으로 흘러내려 침대 옆면을 따라 늘어진다.
 // 좌표는 환자 모델(manGroup) 기준 — 발이 선 곳 z≈0.82~0.97, 발끝 높이 y≈0.10
 function buildFootBlanket(mat) {
-  const X0 = 0.5, Z0 = -0.08, Z1 = 1.2, nx = 170, nz = 120;   // 매트리스 윗면 안쪽만 덮는다(옆·발치로 늘어진 부분 없음)
+  const EDGE = 0.5, X0 = EDGE + 0.06, Z0 = -0.08, Z1 = 1.2, nx = 190, nz = 120;   // 시트(매트리스) 가장자리 x=±EDGE 까지 덮고, 그 바깥은 1cm 만 아래로 늘어진다
   const geo = new THREE.PlaneGeometry(X0 * 2, Z1 - Z0, nx, nz);
   geo.rotateX(-Math.PI / 2);
   const p = geo.attributes.position;
@@ -113,7 +113,7 @@ function buildFootBlanket(mat) {
     if (u < LEG) h = top + 0.004 * Math.sin(z * 11 + u * 20);                                  // 두 다리를 한 덩어리로 덮는다(사이 골 없음)
     else {
       const d = u - LEG;                                                       // 다리 바깥: 천이 흘러내려 매트리스에 닿는다
-      const floorY = Math.min(top, base + 0.022);
+      const floorY = Math.min(top, base + 0.004);
       h = top - (top - floorY) * smooth(0.0, 0.26 + 0.12 * nearFoot, d) ** 1.15;
       // 흘러내리는 면의 큰 주름 + 잔주름 (아래로 갈수록 뚜렷)
       const sl = smooth(0.03, 0.14, d) * (1 - 0.6 * smooth(0.3, 0.4, d));
@@ -122,6 +122,7 @@ function buildFootBlanket(mat) {
     h += 0.035 * Math.exp(-(((u - 0.13) / 0.12) ** 2)) * Math.exp(-(((z - 0.95) / 0.16) ** 2));   // 발끝이 천 밖으로 비치지 않게 발 부분을 살짝 더 올린다
     h += 0.01 * Math.exp(-(((z - 0.04) / 0.035) ** 2)) * (1 - smooth(0.28, 0.42, u));   // 접어 올린 허리 가장자리 단
     h = Math.max(h, base + 0.004);                                                        // 매트리스 윗면 아래로는 내려가지 않는다
+    h -= 0.011 * smooth(EDGE - 0.005, EDGE + 0.05, u);                                    // 시트 가장자리 바깥으로는 약 1cm(0.9배 스케일 보정) 만 처진다
     p.setX(i, x); p.setY(i, h); p.setZ(i, z);
   }
   geo.computeVertexNormals();

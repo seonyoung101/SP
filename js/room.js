@@ -811,10 +811,13 @@ export function buildRoom() {
     const mt = cvTex(256, 440, (c, W2, H2) => {
       const gr = c.createLinearGradient(0, 0, W2, H2); gr.addColorStop(0, '#e2edf1'); gr.addColorStop(0.5, '#c6d6dd'); gr.addColorStop(1, '#d9e5ea'); c.fillStyle = gr; c.fillRect(0, 0, W2, H2);
       c.fillStyle = 'rgba(255,255,255,0.38)'; c.beginPath(); c.moveTo(W2 * 0.1, 0); c.lineTo(W2 * 0.34, 0); c.lineTo(W2 * 0.04, H2); c.lineTo(-W2 * 0.2, H2); c.fill(); c.beginPath(); c.moveTo(W2 * 0.45, 0); c.lineTo(W2 * 0.53, 0); c.lineTo(W2 * 0.23, H2); c.lineTo(W2 * 0.15, H2); c.fill();
-      c.fillStyle = '#ffffffe6'; c.fillRect(W2 * 0.18, H2 * 0.62, W2 * 0.64, H2 * 0.3); c.fillStyle = '#1f6fb5'; c.font = `bold 20px ${FONT}`; c.textAlign = 'center'; c.fillText('올바른 손위생 방법', W2 / 2, H2 * 0.62 + 26);
-      c.fillStyle = '#3d4a50'; c.font = `15px ${FONT}`; ['① 손바닥 ② 손등 ③ 손가락 사이', '④ 손가락 끝 ⑤ 엄지 ⑥ 손목', '비누 40~60초 · 알코올 20~30초'].forEach((t, k) => c.fillText(t, W2 / 2, H2 * 0.62 + 52 + k * 22));
     });
     const mir = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshStandardMaterial({ map: mt, metalness: 0.5, roughness: 0.12, emissive: 0x8fa5ae, emissiveIntensity: 0.22 })); mir.position.z = 0.0115; mg.add(mir);
+    // 거울 하단에 반듯하게 붙인 '올바른 손위생 6단계' 안내문(가로 배치 3×2)
+    const PWd = 0.32, PHt = PWd * 744 / 1007;
+    const ptex = new THREE.TextureLoader().load(new URL('../assets/handwash6.png', import.meta.url).href); ptex.colorSpace = THREE.SRGBColorSpace; ptex.anisotropy = 8;
+    const poster = new THREE.Mesh(new THREE.PlaneGeometry(PWd, PHt), new THREE.MeshStandardMaterial({ map: ptex, roughness: 0.6, metalness: 0 }));
+    poster.name = 'handwashPoster'; poster.position.set(0, -MH / 2 + 0.018 + PHt / 2, 0.0125); mg.add(poster);
   }
 
   // 쓰레기통 3종 (세면대 옆 바닥, 벽에 붙여): 회색 스윙뚜껑 통 2개 + 주황색 의료폐기물 박스(바이오해저드 비닐)
