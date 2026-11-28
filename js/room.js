@@ -390,6 +390,60 @@ export function buildRoom() {
       const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.2 * sM, 0.76 * sM), new THREE.MeshBasicMaterial({ map: monTex, toneMapped: false }));
       screen.position.set(0.02 * sM, mon.position.y + 0.1 * sM, mon.position.z + zFront + 0.003);
       grp.add(screen);
+      // 스탠드 바구니 정리 (A 병실과 동일): 모니터 옆 포트에서 나온 회색 심전도(ECG) 케이블이 바구니에 둥글게 감겨 있고,
+      // 리드선 3개(흰·검·빨) 끝 집게, 심전도 전극 패치 봉투 + 낱개 전극 1장, 일회용 SpO₂ 센서 봉투 1개 (상품명 없는 일반 포장)
+      {
+        const V = (x, y, z) => new THREE.Vector3(x, y, z);
+        const bk = new THREE.Group(); bk.name = 'monitorBasketItems'; bk.scale.setScalar(sSt / 0.568); grp.add(bk); // A 스탠드(높이 1.08 m)와 같은 배율로 맞춤
+        const addM = (par, geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); par.add(o); return o; };
+        const CYL = (r, h, n = 12) => new THREE.CylinderGeometry(r, r, h, n);
+        const tubeM = (pts, r, col) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 5, r, 8), mat(col, { roughness: 0.55 }));
+        const BX = 0.035, BY = 0.797, BZ = -0.1;
+        const port = V(-0.165, 1.13, 0.02);
+        const plug = addM(bk, CYL(0.009, 0.03), mat(0x7d858b, { roughness: 0.45 }), port.x - 0.012, port.y, port.z); plug.rotation.z = Math.PI / 2;
+        const pts = [V(port.x - 0.025, port.y, port.z), V(port.x - 0.05, port.y - 0.05, port.z + 0.01), V(-0.12, 0.96, -0.13), V(-0.095, 0.905, -0.125), V(-0.06, 0.845, -0.11)];
+        const RX = 0.06, RZ = 0.05, TURN = 2.4;
+        for (let i = 1; i <= 44; i++) { const t = i / 44, a = Math.PI + t * TURN * Math.PI * 2, k = 1 - t * 0.25;
+          pts.push(V(BX + Math.cos(a) * RX * k, BY + 0.03 - t * 0.016 + 0.003 * Math.sin(a * 3), BZ + Math.sin(a) * RZ * k)); }
+        const yoke = pts[pts.length - 1].clone();
+        bk.add(tubeM(pts, 0.0034, 0x8f979d));
+        addM(bk, CYL(0.007, 0.022, 10), mat(0x6f777c, { roughness: 0.5 }), yoke.x, yoke.y, yoke.z).rotation.x = Math.PI / 2;
+        [[0xf3f3f0, 0.0, -0.04], [0x2a2a2a, 0.03, -0.02], [0xd8282f, 0.045, 0.01]].forEach(([col, dx, dz]) => {
+          const end = V(Math.min(0.14, yoke.x + 0.05 + dx), BY + 0.02, Math.max(-0.155, Math.min(-0.05, yoke.z + dz)));
+          bk.add(tubeM([yoke.clone().add(V(0, 0, 0.012)), yoke.clone().lerp(end, 0.5).add(V(0, 0.012, 0)), end], 0.0018, 0x9aa1a6));
+          const clip = new THREE.Group(); clip.position.set(end.x + 0.012, end.y, end.z); clip.rotation.y = -Math.atan2(dz, dx); bk.add(clip);
+          addM(clip, new THREE.BoxGeometry(0.026, 0.009, 0.013), mat(col, { roughness: 0.4 }), 0.008, 0, 0);
+          addM(clip, CYL(0.0035, 0.006, 8), mat(0xc0c5c8, { metalness: 0.6, roughness: 0.3 }), 0.018, -0.004, 0);
+        });
+        const pouch = (w2, h2, draw, x, y, z, rx, ry) => {
+          const tex = cvTex(256, Math.round(256 * h2 / w2), draw, 2);
+          const side = mat(0xf2f4f5);
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w2, 0.004, h2), [side, side, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4 }), mat(0xe6eaec), side, side]);
+          m.position.set(x, y, z); m.rotation.set(rx, ry, 0); bk.add(m); return m;
+        };
+        pouch(0.1, 0.115, (c, W2, H2) => {   // 심전도 전극 패치 봉투
+          c.fillStyle = '#f7f8f9'; c.fillRect(0, 0, W2, H2);
+          c.fillStyle = '#1d4f9e'; c.beginPath(); c.moveTo(0, H2 * 0.2); c.lineTo(W2 * 0.75, H2 * 0.2); c.lineTo(W2 * 0.62, H2 * 0.62); c.lineTo(0, H2 * 0.62); c.fill();
+          c.fillStyle = '#fff'; c.font = `bold 30px ${FONT}`; c.fillText('ECG', 14, H2 * 0.34); c.font = `bold 17px ${FONT}`; c.fillText('Electrodes', 14, H2 * 0.43);
+          c.font = `13px ${FONT}`; c.fillText('심전도 전극 · 성인용', 14, H2 * 0.53);
+          c.fillStyle = '#1d4f9e'; c.font = `bold 15px ${FONT}`; c.fillText('Foam · Adult · 50ea', 14, H2 * 0.72);
+          for (const [x, y] of [[W2 * 0.68, H2 * 0.86], [W2 * 0.86, H2 * 0.86]]) { c.fillStyle = '#fff'; c.strokeStyle = '#c9ced2'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, 22, 18, 0, 0, 7); c.fill(); c.stroke(); }
+          c.fillStyle = '#d33'; c.fillRect(14, H2 * 0.82, 90, 3);
+        }, -0.035, BY + 0.004, -0.105, 0.03, 0.25);
+        { const e = new THREE.Group(); e.position.set(-0.07, BY + 0.01, -0.06); e.rotation.y = 0.5; bk.add(e);   // 낱개 전극 1장
+          const pad = addM(e, CYL(0.022, 0.0025, 24), mat(0xfafafa, { roughness: 0.8 })); pad.scale.set(1, 1, 0.82);
+          addM(e, CYL(0.0045, 0.005, 12), mat(0xbfc5c9, { metalness: 0.6, roughness: 0.3 }), 0, 0.003, 0); }
+        pouch(0.09, 0.125, (c, W2, H2) => {  // 일회용 SpO₂ 센서 봉투 (바구니 벽에 비스듬히)
+          c.fillStyle = '#f5f7f8'; c.fillRect(0, 0, W2, H2);
+          c.fillStyle = '#1e5aa8'; c.fillRect(0, H2 * 0.14, W2 * 0.78, H2 * 0.46);
+          c.fillStyle = '#fff'; c.font = `bold 26px ${FONT}`; c.fillText('SpO₂', 14, H2 * 0.27); c.font = `bold 16px ${FONT}`; c.fillText('Sensor · Adult', 14, H2 * 0.36);
+          c.font = `13px ${FONT}`; c.fillText('일회용 산소포화도 센서', 14, H2 * 0.45);
+          c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.moveTo(20, H2 * 0.53); c.quadraticCurveTo(70, H2 * 0.49, 120, H2 * 0.53); c.stroke();
+          c.fillStyle = '#f2c9a0'; c.beginPath(); c.ellipse(W2 * 0.62, H2 * 0.8, 40, 14, -0.2, 0, 7); c.fill();
+          c.fillStyle = '#2f62b0'; c.fillRect(W2 * 0.66, H2 * 0.76, 22, 18);
+          c.fillStyle = '#7a8288'; c.font = `11px ${FONT}`; c.fillText('LOT 2611 · EXP 2028-10', 14, H2 * 0.95);
+        }, 0.115, BY + 0.058, 0.01, Math.PI / 2 - 0.28, 0);
+      }
       g.add(grp);
     } catch (e) { console.warn('모니터 GLB 로드 실패:', e); }
   };
@@ -468,7 +522,7 @@ export function buildRoom() {
   // 침상 머리 위 벽: 병실 전등 스위치 · 전등 리모컨 거치대(코일선) · 에어컨 리모컨 거치대
   {
     const WZ = -d / 2 + 0.025; // 머리 벽 안쪽 면 z
-    const hg = new THREE.Group(); hg.name = 'headControls'; hg.position.set(0, 1.98, WZ + 0.002); hg.scale.setScalar(1.3); g.add(hg); // 앞면 = +z
+    const hg = new THREE.Group(); hg.name = 'headControls'; hg.position.set(0, 1.18, WZ + 0.002); hg.scale.setScalar(0.8); g.add(hg); // 누운 환자·간호사 손이 닿는 낮은 위치(머리 쪽 패널 아래) // 앞면 = +z
     const plate = mat(0xf1f1ed, { roughness: 0.45 });
     // 전등 스위치 (2구 + 표지)
     hg.add(box(0.09, 0.13, 0.012, plate, 0.72, 0, 0.006));

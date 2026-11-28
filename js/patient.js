@@ -298,7 +298,7 @@ export function buildPatient() {
   const poleHW = new THREE.Group(); pole.add(poleHW); // GLB 폴대·수액백이 로드되면 숨기는 절차적 부품
   // 낙상주의 표지: 폴대 중간(펌프 위)에 고리로 걸어 둔다 (정면 = +z, 펌프와 같은 방향)
   {
-    const SW = 0.15; const SH = SW * 451 / 320; const SY = 1.46; const SZ = 0.03;
+    const SW = 0.15; const SH = SW * 451 / 320; const SY = 1.66; const SZ = 0.03;
     const sign = new THREE.Group(); sign.position.set(0, SY, SZ); pole.add(sign);
     const tex = new THREE.TextureLoader().load(new URL('../assets/fall-sign.png', import.meta.url).href);
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
@@ -466,13 +466,27 @@ export function buildPatient() {
     tasks.push(Promise.all([loadGLB('pole2.glb'), loadGLB('bag2.glb'), loadGLB('pump.glb')]).then(([pg, bg, pu]) => {
       pg.scene.traverse((o) => { if (o.isMesh) o.material.color.set(0xc9cfd4); });
       pg.scene.position.y = 0.951; pole.add(pg.scene); poleHW.visible = false;
+      // 폴대 윗부분(수액 거는 갈고리 5갈래)이 어색하게 커서 3/5로 줄이고, 줄인 만큼 기둥을 14 cm 늘려 갈고리를 더 높게 둔다
+      {
+        let mesh = null; pg.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
+        let M = mesh.matrix.clone(); for (let o = mesh.parent; o && o !== pole; o = o.parent) { o.updateMatrix(); M.premultiply(o.matrix); }
+        const Mi = M.clone().invert(); const pos = mesh.geometry.attributes.position; const v = new THREE.Vector3();
+        const AX = -0.015, AZ = -0.02, Y0 = 1.72, K = 0.6, LIFT = 0.14;
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(M);
+          if (v.y >= Y0) { v.x = AX + (v.x - AX) * K; v.z = AZ + (v.z - AZ) * K; v.y = Y0 + (v.y - Y0) * K + LIFT; }
+          else if (v.y > 1.0) v.y += LIFT * (v.y - 1.0) / (Y0 - 1.0);
+          v.applyMatrix4(Mi); pos.setXYZ(i, v.x, v.y, v.z);
+        }
+        pos.needsUpdate = true; mesh.geometry.computeBoundingSphere(); mesh.geometry.computeBoundingBox();
+      }
       glbBags = true;
       const plasticTube = std(0xe9f3f7, { transparent: true, opacity: 0.8, roughness: 0.25 });
       // 수액백: 폴대 갈고리에 걸고, 백에 붙은 줄 끝(루어)에서 펌프 입구까지 짧게 이어 준다
-      const hookY = 1.80;
-      const sP = 0.24; const pcx = 0.30 * sP; const pcy = 0.93; // 펌프 크기·위치 (모델 클램프가 -x쪽)
+      const hookY = 1.72 + (1.80 - 1.72) * 0.6 + 0.14;   // 줄어든 갈고리 높이
+      const sP = 0.16; const pcx = 0.30 * sP; const pcy = 1.20; // 펌프: 크기 2/3, 화면 높이가 앉은 환자 어깨(약 1.27 m) 정도 // 펌프 크기·위치 (모델 클램프가 -x쪽)
       const pumpIn = new THREE.Vector3(pcx + 0.23 * sP, pcy + 0.92 * sP, -0.01);
-      [[0.22, 0.415]].forEach(([x, sc], i) => {
+      [[0.13, 0.277]].forEach(([x, sc], i) => {
         const b = bg.scene.clone(true); b.scale.setScalar(sc);
         const y = hookY - 0.93 * sc; b.position.set(x, y, 0); pole.add(b);
         const luerY = y - 0.93 * sc;

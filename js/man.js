@@ -98,6 +98,20 @@ export function buildSkinnedMan(gltfScene) {
   geo.applyMatrix4(src.matrixWorld);
   const pos = geo.attributes.position;
   const n = pos.count;
+  // 신발 모양 발을 맨발 비율로 다듬는다: 폭 -35%, 길이 -22%(뒤꿈치 고정), 발가락 쪽 두께 -45%.
+  // 바지 밑단(y -0.81) 위는 그대로 두고 y -0.81~-0.87 구간에서 서서히 줄여 이음매가 생기지 않게 한다.
+  for (let i = 0; i < n; i++) {
+    let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    if (y >= -0.81) continue;
+    const wf = sm(-0.81, -0.87, y) ;                   // 0(밑단) → 1(발바닥 쪽)
+    const sgn = x < 0 ? -1 : 1, ax = Math.abs(x);
+    const cx = 0.167 + 0.033 * wf;
+    x = sgn * (cx + (ax - 0.167) * (1 - 0.35 * wf));
+    z = -0.152 + (z + 0.152) * (1 - 0.22 * wf);
+    const toe = sm(0.0, 0.12, z) * wf;
+    y = -0.944 + (y + 0.944) * (1 - 0.45 * toe);
+    pos.setXYZ(i, x, y, z);
+  }
   const skinIndex = new Uint16Array(n * 4);
   const skinWeight = new Float32Array(n * 4);
   const cloth = new Float32Array(n); // 1 = 옷(환자복 색으로 바꿀 영역)
