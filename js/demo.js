@@ -192,7 +192,16 @@ export function createDemo(ctx) {
 
   // ---------------- 카메라 ----------------
   const eyeNow = { x: 0, y: 1.62, z: 0.9 }; let yawNow = 0; let pitchNow = 0;
-  let tween = null;
+  // 카메라: 고정 시간 이동(정지→가속→정지) 대신 '속도를 이어받는' 임계감쇠(SmoothDamp)로 따라간다 → 이동 도중 다음 장면이 와도 뚝 끊기지 않는다
+  let camTarget = null, camSmooth = 1;
+  const camVel = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
+  const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  function damp(cur, tgt, key, smoothTime, dt) {
+    const w = 2 / smoothTime, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+    const change = cur - tgt, temp = (camVel[key] + w * change) * dt;
+    camVel[key] = (camVel[key] - w * temp) * e;
+    return tgt + (change + temp) * e;
+  }
   function aim(shot) {
     const [ex, ey, ez] = shot.eye; const [ax, ay, az] = shot.at;
     const dx = ax - ex; const dz = az - ez;
@@ -200,8 +209,8 @@ export function createDemo(ctx) {
   }
   function go(name, dur = 3) {
     const to = aim(SHOTS[name]);
-    if (!dur) { Object.assign(eyeNow, { x: to.x, y: to.y, z: to.z }); yawNow = to.yaw; pitchNow = to.pitch; tween = null; apply(); return; }
-    tween = { from: { ...eyeNow, yaw: yawNow, pitch: pitchNow }, to, t: 0, dur: dur / speedMul };
+    if (!dur) { Object.assign(eyeNow, { x: to.x, y: to.y, z: to.z }); yawNow = to.yaw; pitchNow = to.pitch; camTarget = null; Object.keys(camVel).forEach((k) => { camVel[k] = 0; }); apply(); return; }
+    camTarget = to; camSmooth = Math.max(0.3, dur / speedMul / 2.8);   // 2.8 ≈ 지정 시간 안에 95% 도달
   }
   function apply() {
     if (camera.parent === rig) rig.position.set(eyeNow.x, eyeNow.y - 1.6, eyeNow.z);
@@ -209,12 +218,11 @@ export function createDemo(ctx) {
   }
   const ease = (x) => x * x * (3 - 2 * x);
   function update(dt) {
-    if (tween && !paused) {
-      tween.t += dt; const k = ease(Math.min(1, tween.t / tween.dur));
-      const f = tween.from; const t = tween.to;
-      eyeNow.x = f.x + (t.x - f.x) * k; eyeNow.y = f.y + (t.y - f.y) * k; eyeNow.z = f.z + (t.z - f.z) * k;
-      yawNow = f.yaw + (t.yaw - f.yaw) * k; pitchNow = f.pitch + (t.pitch - f.pitch) * k;
-      if (k >= 1) tween = null;
+    if (camTarget && !paused) {
+      const d = Math.min(dt, 0.066);   // 프레임이 튀어도 카메라가 한 번에 건너뛰지 않게
+      eyeNow.x = damp(eyeNow.x, camTarget.x, 'x', camSmooth, d); eyeNow.y = damp(eyeNow.y, camTarget.y, 'y', camSmooth, d); eyeNow.z = damp(eyeNow.z, camTarget.z, 'z', camSmooth, d);
+      yawNow = damp(yawNow, yawNow + wrapPi(camTarget.yaw - yawNow), 'yaw', camSmooth, d);   // 가장 가까운 방향으로 회전(±π 경계에서 거꾸로 돌지 않음)
+      pitchNow = damp(pitchNow, camTarget.pitch, 'pitch', camSmooth, d);
     }
     // 아주 작은 흔들림 (핸드헬드 느낌 없이 정지 화면이 죽어 보이지 않게)
     apply();
