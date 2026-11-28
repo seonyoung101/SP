@@ -228,13 +228,14 @@ export function createDemo(ctx) {
       if (aborted) return;
       if (st.env && !showEnv) continue;
       if (st.t != null && sc.started) fastForward(st.t);
-      if (st.cam) go(st.cam, st.camDur ?? 3);
-      if (st.cue) showCue(st.cue);
+      const slow = st.env ? 2 : 1; // 처음 환경·장비 설명 구간은 0.5배속(체류·카메라 이동·카드 표시 시간을 2배로)
+      if (st.cam) go(st.cam, (st.camDur ?? 3) * slow);
+      if (st.cue) showCue(slow === 1 ? st.cue : { ...st.cue, secs: (st.cue.secs || 6) * slow });
       if (st.start) { app.startSim(); }
       if (st.act) app.act(st.act);
       if (st.fn) FN[st.fn]();
       await drained();
-      await sleep(st.hold ?? 1);
+      await sleep((st.hold ?? 1) * slow);
     }
     // 마무리: 정리 카드
     el.cue.hidden = true; el.sub.hidden = true;

@@ -203,7 +203,6 @@ export function buildPatient() {
   const hbInner = rbox(0.84, 0.5, 0.058, woodInner, 0.012); hbInner.position.set(0, 0.92, -1.06); bedHW.add(hbInner);
   const fbOuter = rbox(0.98, 0.42, 0.05, wood, 0.015); fbOuter.position.set(0, 0.8, 1.06); bedHW.add(fbOuter);
   const fbInner = rbox(0.84, 0.28, 0.058, woodInner, 0.012); fbInner.position.set(0, 0.8, 1.06); bedHW.add(fbInner);
-  const control = rbox(0.18, 0.04, 0.07, plastic, 0.01); control.position.set(0.3, 1.02, 1.06); bedHW.add(control);
 
   // 매트리스: 다리 쪽(고정) + 등받이(회전)
   const mattM = std(0xdce8ee, { roughness: 0.55 });
@@ -326,7 +325,7 @@ export function buildPatient() {
   // ============================================================ Foley·소변주머니
   const tubeM = std(0xe7eef1, { transparent: true, opacity: 0.38, roughness: 0.12, depthWrite: false }); // 소변줄: 안이 비쳐 보이는 투명 튜브
   // 소변줄은 바지 허리(왼쪽 옆구리 앞)에서 나와 침대 옆으로 내려간다
-  const FOLEY_TAIL = [[0.38, 0.84, -0.12], [0.52, 0.66, 0.1], [0.67, 0.52, 0.5]]; // 허리 쪽 → 소변백 유입관 (GLB 소변백이 로드되면 끝점을 바꾼다)
+  const FOLEY_TAIL = [[0.36, 0.855, -0.12], [0.405, 0.815, 0.0], [0.44, 0.775, 0.1], [0.468, 0.735, 0.2], [0.5, 0.64, 0.24], [0.56, 0.5, 0.3]]; // 허리 쪽 → 소변백 유입관 (GLB 소변백이 로드되면 끝점을 바꾼다)
   const foleyPts = (tail) => [[0.15, 0.975, -0.25], [0.26, 0.965, -0.2], ...tail];
   const foleyKinkPts = (tail) => [[0.15, 0.975, -0.25], [0.2, 0.97, -0.21], [0.19, 1.03, -0.19], [0.26, 0.955, -0.17], ...tail];
   const foleyOk = tube(foleyPts(FOLEY_TAIL), 0.0055, tubeM, 40);
@@ -504,7 +503,8 @@ export function buildPatient() {
     lying: { a: 0.12, torso: -(Math.PI / 2 - 0.12), yaw: 0, knee: 0, hx: 0, hz: -0.02 },
     edge: { a: 0.4, torso: -0.03, yaw: Math.PI / 2, knee: Math.PI / 2, hx: 0.2, hz: 0.4 },
   };
-  const ARM_OUT = 0.72; // 양팔을 몸통에서 바깥으로 벌려 팔이 몸통과 겹치지 않게
+  const ARM_OUT = 0.72;
+  const RAIL_IN = 0.43; const _a1 = new THREE.Vector3(), _a2 = new THREE.Vector3(); // 팔끝이 넘지 말아야 할 x(침대 난간 안쪽 면에서 팔 두께만큼 안쪽) // 양팔을 몸통에서 바깥으로 벌려 팔이 몸통과 겹치지 않게
   const state = { time: 0, frame: 0 };
   let hipY = MATTRESS_TOP + 0.115;
   let footBlanket = null;
@@ -600,12 +600,6 @@ export function buildPatient() {
       // 실물 비율: 낮고 길쭉한 판. 머리 쪽은 크게 뚫린 고리형(루프) 난간, 발 쪽은 길쭉한 손잡이 홈이 난 판
       plate(-0.72, 0.12, -0.12, 0.27, [0.10, 0.075, 0.64, 0.19]);
       const ft = plate(0.36, 0.95, -0.12, 0.23, [0.07, 0.115, 0.45, 0.075]); // 머리 쪽 판과의 사이(0.12~0.36)를 비워 소변백을 걸 자리로 쓴다
-      // 바깥면 침대 조작 리모컨 패널(위·아래 버튼 + 정지)
-      const pw = 0.058, ph = 0.145;
-      const rm = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshStandardMaterial({ map: remoteTex(), roughness: 0.5 }));
-      rm.position.set((ft.x0 + ft.x1) / 2, -0.005, 0.0285); holder.add(rm);
-      const rmBack = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.01, ph + 0.01, 0.004), std(0xf3f1ea, { roughness: 0.5 }));
-      rmBack.position.set(rm.position.x, -0.005, 0.0265); holder.add(rmBack);
       holder.position.y = 0; // 판 아래쪽이 매트리스 옆면을 덮는다
     });
     // 수액 폴대 + 수액백(튜브 일체형) + 주입 펌프
@@ -699,7 +693,8 @@ export function buildPatient() {
       ubag = { urine: urine2, floor: -0.215, h: (lv) => 0.04 + ((lv * 1.6) / BH) * 0.42 };
       // Foley: 소변백의 자체 유입관(중간 연결부가 생기던 부분)을 없애고, 한 줄로 백 윗면 유입구까지 곧바로 이어 준다
       const end = [grp.position.x, grp.position.y + S * (0.336 - C[1]), grp.position.z - S * (0.03 - C[0])]; // 백이 y축으로 90° 돌아 있어 모델 x가 침대 -z 방향
-      const tail = [[0.38, 0.84, -0.12], [0.55, 0.72, 0.08], [end[0] + 0.03, end[1] + 0.14, end[2] - 0.12], [end[0] + 0.006, end[1] + 0.07, end[2] - 0.012], [end[0] + 0.001, end[1] + 0.03, end[2] - 0.002], end];
+      // 소변줄은 매트리스 위를 따라 두 난간 판 사이의 틈(z 0.12~0.36)까지 간 뒤 그 틈으로만 난간 밖으로 나가 소변백 유입구로 내려간다(난간 판을 뚫지 않게)
+      const tail = [[0.36, 0.855, -0.12], [0.405, 0.815, 0.0], [0.44, 0.775, 0.1], [0.468, 0.735, 0.185], [0.497, 0.67, 0.21], [end[0] + 0.004, end[1] + 0.08, end[2] + 0.03], [end[0] + 0.001, end[1] + 0.03, end[2] + 0.004], end];
       foleyOk.geometry.dispose(); foleyOk.geometry = tubeGeo(foleyPts(tail), 0.0055, 40);
       foleyKink.geometry.dispose(); foleyKink.geometry = tubeGeo(foleyKinkPts(tail), 0.0055, 40);
     }));
@@ -743,10 +738,23 @@ export function buildPatient() {
     B.jaw.rotation.set(jaw.rotation.x * 0.15, 0, 0);
     for (const [side, arm, sh, el] of [[-1, rArm, B.rShoulder, B.rElbow], [+1, lArm, B.lShoulder, B.lElbow]]) {
       const h = HQ(side); // 팔을 아래로 늘어뜨리는 기준 회전
-      eul.set(arm.shoulder.rotation.x, 0, arm.shoulder.rotation.z);
-      sh.quaternion.setFromEuler(eul).multiply(h);
-      eul.set(arm.elbow.rotation.x, 0, 0);
-      qEl.setFromEuler(eul); el.quaternion.copy(h).invert().multiply(qEl).multiply(h);
+      const sgn = side < 0 ? -1 : 1; // 팔이 있는 쪽 난간의 x 부호(환자 오른쪽 = -x)
+      const railUp = railY[side < 0 ? 0 : 1] > -0.18;
+      let zz = arm.shoulder.rotation.z;
+      for (let it = 0; it < 4; it++) {
+        eul.set(arm.shoulder.rotation.x, 0, zz);
+        sh.quaternion.setFromEuler(eul).multiply(h);
+        eul.set(arm.elbow.rotation.x, 0, 0);
+        qEl.setFromEuler(eul); el.quaternion.copy(h).invert().multiply(qEl).multiply(h);
+        if (!railUp || !bed) break;
+        // 난간이 올라가 있으면 팔끝(손)이 난간 안쪽 면(x≈±0.485)을 넘지 않게 어깨 벌림을 줄인다
+        manGroup.updateMatrixWorld(true);
+        sh.getWorldPosition(_a1); el.getWorldPosition(_a2); bed.worldToLocal(_a1); bed.worldToLocal(_a2);
+        const shX = _a1.x * sgn, tipX = (_a2.x + (_a2.x - _a1.x) * 1.15) * sgn;
+        if (tipX <= RAIL_IN) break;
+        const f = Math.max(0.3, (RAIL_IN - shX) / (tipX - shX));
+        zz = Math.sign(zz || 1) * Math.max(0.2, Math.abs(zz) * f);
+      }
     }
     B.lKnee.rotation.set(cur.knee, 0, 0); B.rKnee.rotation.set(cur.knee, 0, 0);
     if (backrest) {

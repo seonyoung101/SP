@@ -117,7 +117,7 @@ export function buildRoom() {
   {
     const pink = mat(0xd9a8a4, { roughness: 0.55 }), pinkDk = mat(0xc4908c, { roughness: 0.55 });
     const LX = w / 2 - 0.025 - 0.024; // 벽 안쪽 면 바로 앞
-    const LW = DW + 0.06, T = 0.04, WH0 = 1.28, WH1 = 1.86, WW = 0.14;  // 문짝 폭, 두께, 창 아래·위 높이, 창 폭
+    const LW = DW + 0.06, T = 0.04, WH0 = 1.425, WH1 = 1.715, WW = 0.07;  // 문짝 폭, 두께, 창 아래·위 높이, 창 폭
     const wzc = -LW / 2 + 0.17;      // 창 중심(손잡이 쪽 = 닫히는 쪽 모서리 가까이)
     const dpart = (dz, dy, z0, y0, m = pink) => { const o = box(T, dy, dz, m, LX, y0, z0); doorLeaf.add(o); return o; };
     // 문짝: 창 구멍 둘레를 네 장으로 구성(위·아래·창 양옆)
@@ -192,6 +192,30 @@ export function buildRoom() {
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.066, 0.142), new THREE.MeshBasicMaterial({ map: stex, toneMapped: false })); scr.rotation.x = -Math.PI / 2; scr.position.y = 0.0047; ph.add(scr);
     const conn = box(0.012, 0.004, 0.012, mat(0xd8dcde, { metalness: 0.7, roughness: 0.3 }), 0, 0, -0.081); ph.add(conn);
     ph.rotation.y = 0;
+  }
+
+  // 각티슈: 핸드폰 옆 협탁 위 — 연한 연두색 직육면체 상자 + 윗면 타원 구멍에서 뽑혀 나온 휴지
+  {
+    const TOP = 0.78; const tb = new THREE.Group(); tb.name = 'tissueBox'; tb.position.set(0.74, TOP, -2.17); tb.rotation.y = 0.06; g.add(tb);
+    const BL = 0.23, BW = 0.115, BH = 0.085;
+    const face = cvTex(512, 192, (c, W2, H2) => {
+      c.fillStyle = '#d9e8a2'; c.fillRect(0, 0, W2, H2);
+      const gr = c.createLinearGradient(0, 0, W2, H2); gr.addColorStop(0, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(120,170,90,0.18)'); c.fillStyle = gr; c.fillRect(0, 0, W2, H2);
+      c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 5; c.beginPath(); c.moveTo(40, 150); c.bezierCurveTo(120, 20, 240, 190, 330, 90); c.bezierCurveTo(400, 30, 470, 110, 500, 80); c.stroke();
+      c.fillStyle = '#3f8f6a'; c.font = `bold 46px ${FONT}`; c.textAlign = 'center'; c.fillText('Soft Tissue', W2 / 2, 96);
+      c.fillStyle = '#5d8f76'; c.font = `22px ${FONT}`; c.fillText('클래식 소프트 · 숲속향', W2 / 2, 132);
+    });
+    const sideM = new THREE.MeshStandardMaterial({ color: 0xd9e8a2, roughness: 0.8 });
+    const frontM = new THREE.MeshStandardMaterial({ map: face, roughness: 0.8 });
+    // 앞·뒤(긴 면)에는 무늬, 나머지는 단색
+    const bx = new THREE.Mesh(new THREE.BoxGeometry(BL, BH, BW), [sideM, sideM, sideM, sideM, frontM, frontM]); bx.position.y = BH / 2; tb.add(bx);
+    const opening = new THREE.Mesh(new THREE.CircleGeometry(0.5, 32), mat(0x1c2a1c, { roughness: 0.9 })); opening.rotation.x = -Math.PI / 2; opening.scale.set(0.15, 0.04, 1); opening.position.y = BH + 0.0008; tb.add(opening);
+    const frame = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.04, 6, 36), mat(0xbfd48a, { roughness: 0.8 })); frame.rotation.x = -Math.PI / 2; frame.scale.set(0.15, 0.04 / 0.04 * 0.04 / 0.04, 0.04); frame.scale.set(0.15, 0.04, 0.04); frame.position.y = BH + 0.001; tb.add(frame);
+    // 뽑혀 나온 휴지: 흰 주름 덩어리 2~3겹
+    const tM = new THREE.MeshStandardMaterial({ color: 0xfbfbf9, roughness: 0.95, side: THREE.DoubleSide });
+    [[0, 0.0, 0.06, 0.05, 0.0], [0.012, 0.012, 0.05, 0.04, 0.5], [-0.014, 0.008, 0.045, 0.035, -0.6]].forEach(([dx, dz, hh, rr, rz], i) => {
+      const t = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), tM); t.scale.set(rr * 0.7, hh, rr * 0.3); t.position.set(dx, BH + 0.004 + i * 0.002, dz); t.rotation.set(0.12 * (i - 1), 0, rz * 0.4); tb.add(t);
+    });
   }
 
   // 손 위생 코너 (뒤 벽, 왼쪽): GLB가 로드되기 전/실패 시에는 단순 상자로 대체
@@ -417,15 +441,21 @@ export function buildRoom() {
     const white = mat(0xf1f3f4, { roughness: 0.45 });
     const grey = mat(0x6f777b, { roughness: 0.6 });
     const dark = mat(0x23282b, { roughness: 0.7 });
-    // 1) 라인형 에어컨: 길쭉한 흰 본체 + 가운데 송풍 슬릿 + 양끝 마감
+    // 1) 천장형 에어컨(사진): 넓고 납작한 흰 본체 + 한쪽 긴 변의 은색 알루미늄 테두리 + 가는 이음선 + 아래쪽 가는 루버 그릴 + 우측 하단 표시창
     const ac = new THREE.Group(); ac.name = 'ceilingAircon';
-    const L = 1.5, Wd = 0.2, Ht = 0.1;
-    ac.add(box(L, Ht, Wd, white, 0, h - Ht / 2, 0));
-    ac.add(box(L - 0.04, 0.012, 0.07, dark, 0, h - Ht - 0.004, 0));                    // 송풍구 슬릿
-    for (let i = -6; i <= 6; i++) ac.add(box(0.004, 0.01, 0.065, grey, i * 0.11, h - Ht - 0.008, 0)); // 루버 살
-    ac.add(box(L - 0.06, 0.012, 0.05, grey, 0, h - Ht - 0.003, -Wd / 2 + 0.035));      // 흡입구 라인
-    ac.add(box(0.012, 0.012, 0.012, mat(0x44d17a, { emissive: 0x44d17a, emissiveIntensity: 0.8 }), L / 2 - 0.06, h - Ht - 0.002, Wd / 2 - 0.03)); // 작동 표시등
-    ac.position.set(1.35, 0, -0.55); ac.rotation.y = Math.PI / 2;                      // 침대 오른쪽(모니터 쪽) 천장, 침대와 나란히
+    const L = 1.5, Wd = 0.4, Ht = 0.06;
+    const silver = mat(0xcfd3d6, { roughness: 0.3, metalness: 0.65 });
+    const panelM = mat(0xf4f5f4, { roughness: 0.42 });
+    ac.add(box(L, Ht, Wd, panelM, 0, h - Ht / 2, 0));                                         // 본체
+    ac.add(box(L + 0.05, 0.016, 0.026, silver, 0, h - 0.008, Wd / 2 + 0.002));                // 뒤쪽(벽쪽) 긴 변 은색 알루미늄 몰딩
+    ac.add(box(L + 0.05, 0.016, 0.012, silver, 0, h - 0.008, Wd / 2 - 0.016));
+    ac.add(box(L - 0.02, 0.0016, 0.0035, mat(0x7a8084, { roughness: 0.6 }), 0, h - Ht - 0.0008, Wd / 2 - 0.085)); // 패널 이음선(얇은 검은 선)
+    // 아래쪽 가는 루버 그릴: 어두운 오목판 + 가는 슬랫 다수
+    const GL = L * 0.86, GW = 0.115, gz = -Wd / 2 + 0.085, gx = -0.02;
+    ac.add(box(GL, 0.003, GW, mat(0x6b7276, { roughness: 0.7 }), gx, h - Ht - 0.001, gz));
+    for (let k = 0; k < 11; k++) ac.add(box(GL - 0.01, 0.006, 0.0042, panelM, gx, h - Ht - 0.004, gz - GW / 2 + 0.008 + k * (GW - 0.016) / 10));
+    ac.add(box(0.03, 0.002, 0.012, mat(0xdfe3e5, { roughness: 0.4 }), L / 2 - 0.07, h - Ht - 0.001, -Wd / 2 + 0.2));  // 우측 하단 작은 표시창
+    ac.position.set(1.35, 0, -0.55); ac.rotation.y = Math.PI / 2;                                // 침대 오른쪽(모니터 쪽) 천장, 침대와 나란히, 그릴이 침대 쪽
     cg.add(ac);
     // 2) 환풍구: 원형 디퓨저(동심원 링 + 격자 구멍)
     const vent = (x, z, r) => {
