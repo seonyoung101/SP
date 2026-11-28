@@ -117,7 +117,7 @@ export function buildRoom() {
   {
     const pink = mat(0xd9a8a4, { roughness: 0.55 }), pinkDk = mat(0xc4908c, { roughness: 0.55 });
     const LX = w / 2 + 0.025 + 0.02 + 0.004; // 문짝·레일은 벽 바깥(복도 쪽)에 있어 방 안에서는 보이지 않는다 (벽 두께만큼 안쪽으로 들어간 문틀 안에 문짝이 보인다)
-    const LW = DW + 0.06, T = 0.04, WH0 = 1.425, WH1 = 1.715, WW = 0.07;  // 문짝 폭, 두께, 창 아래·위 높이, 창 폭
+    const LW = DW + 0.06, T = 0.04, WH0 = 1.3525, WH1 = 1.7875, WW = 0.105;  // 문짝 폭, 두께, 창 아래·위 높이, 창 폭
     const wzc = -LW / 2 + 0.17;      // 창 중심(손잡이 쪽 = 닫히는 쪽 모서리 가까이)
     const dpart = (dz, dy, z0, y0, m = pink) => { const o = box(T, dy, dz, m, LX, y0, z0); doorLeaf.add(o); return o; };
     // 문짝: 창 구멍 둘레를 네 장으로 구성(위·아래·창 양옆)
@@ -315,7 +315,7 @@ export function buildRoom() {
       g.add(box(0.014, 0.006, 0.01, mat(0x2a2e31), x1, yO - 0.025, zP + 0.016)); // 아래 USB 포트 + 케이블 커넥터
       const cabM = mat(0xf0f1f1, { roughness: 0.6 });
       const CZ = -2.1;                      // 협탁 위 핸드폰 위치(아래 참조)
-      tubeAt([V(x1, yO - 0.028, zP + 0.016), V(x1 - 0.004, yO - 0.1, zP + 0.03), V(x1 - 0.01, yO - 0.45, zP + 0.05), V(x1 - 0.015, 1.0, zP + 0.06), V(x1 - 0.03, 0.83, zP + 0.1), V(0.585, 0.786, -2.26), V(0.575, 0.786, CZ - 0.083)], 0.0023, cabM);
+      tubeAt([V(x1, yO - 0.028, zP + 0.016), V(x1 - 0.004, yO - 0.1, zP + 0.03), V(x1 - 0.01, yO - 0.45, zP + 0.05), V(x1 - 0.015, 1.0, zP + 0.06), V(x1 - 0.03, 0.83, zP + 0.1), V(0.585, 0.786, -2.26), V(0.575, 0.786, CZ - 0.083)], 0.0036, cabM);   // 굵기 3.6 mm: 너무 가늘면 멀리서 픽셀보다 가늘어져 선이 깜빡인다
       // ② 활력징후 모니터 전원: 오른쪽 둘째 콘센트에 검은 플러그를 꽂고, 전원선은 아래로 처졌다가 바닥 쪽 스탠드로 이어진다
       const x2 = xO(1232);
       const plM = mat(0x1d2022, { roughness: 0.5 });
@@ -375,22 +375,27 @@ export function buildRoom() {
     const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.09, 16), mat(0xe9eef0, { roughness: 0.3, transparent: true, opacity: 0.9 })); cup.position.set(0.02, 0.08 + (H0 - 0.11) / 2 + 0.056, zB - 0.12); cab.add(cup);
     const cup2 = cup.clone(); cup2.position.z = zB - 0.05; cab.add(cup2);
     cab.add(box(0.11, 0.06, 0.1, mat(0xf4eef6, { roughness: 0.9 }), 0.0, 0.08 + (H0 - 0.11) / 2 + 0.042, zB + 0.12));
-    // 왼쪽 끝 구간(zC): 서랍장을 없애고 한 칸짜리(1도어) 소형 냉장고를 넣는다 — 흰 본체 + 세로 손잡이, 앞면은 방 안쪽(+x), 위는 상판
+    // 왼쪽 끝 구간(zC): 서랍장 대신 나무 수납장 틀(양옆 판·바닥판·윗판·뒷판)을 짜 넣고, 그 안에 한 칸짜리(1도어) 소형 냉장고를 끼워 둔다 (앞면은 방 안쪽 +x)
     {
-      const fr = new THREE.Group(); fr.name = 'miniFridge'; fr.position.set(-0.005, 0.006, zC); cab.add(fr);
-      const FW = 0.50, FH = H0 - 0.012, FL = sec - 0.02;       // 깊이(x), 높이(y), 폭(z)
-      const fm = new THREE.Mesh(new RoundedBoxGeometry(FW, FH, FL, 3, 0.012), mat(0xf1f3f3, { roughness: 0.35 })); fm.position.set(0, FH / 2, 0); fr.add(fm);
-      const door = cvTex(380, 640, (c, W3, H3) => {
+      part(zC - sec / 2 + 0.01, 0.02, 0.08, H0 - 0.08, D, 0, woodM);   // 양옆 판
+      part(zC + sec / 2 - 0.01, 0.02, 0.08, H0 - 0.08, D, 0, woodM);
+      part(zC, sec, 0.08, 0.03, D, 0, woodM);                          // 바닥판
+      part(zC, sec, H0 - 0.04, 0.04, D, 0, woodM);                     // 윗판(냉장고 위 가로대)
+      part(zC, sec - 0.04, 0.11, H0 - 0.15, 0.01, -D / 2 + 0.012, white); // 뒷판
+      const IH = H0 - 0.04 - 0.11;                                       // 틀 안쪽 높이
+      const fr = new THREE.Group(); fr.name = 'miniFridge'; fr.position.set(0, 0.11, zC); cab.add(fr);
+      const FW = 0.44, FH = IH - 0.012, FL = sec - 0.04 - 0.012;      // 깊이(x), 높이(y), 폭(z)
+      const fx = D / 2 - 0.045 - FW / 2;                                 // 앞면이 장 앞면보다 4.5 cm 안쪽으로 들어가게
+      const fm = new THREE.Mesh(new RoundedBoxGeometry(FW, FH, FL, 3, 0.012), mat(0xf1f3f3, { roughness: 0.35 })); fm.position.set(fx, FH / 2 + 0.003, 0); fr.add(fm);
+      const door = cvTex(380, 600, (c, W3, H3) => {
         c.fillStyle = '#f4f6f6'; c.fillRect(0, 0, W3, H3);
         c.strokeStyle = '#c3cacc'; c.lineWidth = 6; c.strokeRect(6, 6, W3 - 12, H3 - 12);
-        c.fillStyle = '#6f7a7e'; c.font = `bold 30px ${FONT}`; c.textAlign = 'left'; c.fillText('냉장', 30, 70);
-        c.font = `20px ${FONT}`; c.fillText('약품 보관 금지', 30, 104);
-        c.fillStyle = '#9aa6aa'; c.fillRect(W3 - 70, 150, 10, 300);                                  // 손잡이(세로 홈)
+        c.fillStyle = '#9aa6aa'; c.fillRect(W3 - 70, 120, 10, 280);                                  // 손잡이(세로 홈)
       });
-      const front = new THREE.Mesh(new THREE.PlaneGeometry(FL - 0.016, FH - 0.016), new THREE.MeshStandardMaterial({ map: door, roughness: 0.35 })); front.rotation.y = Math.PI / 2; front.position.set(FW / 2 + 0.0015, FH / 2, 0); fr.add(front);
+      const front = new THREE.Mesh(new THREE.PlaneGeometry(FL - 0.016, FH - 0.016), new THREE.MeshStandardMaterial({ map: door, roughness: 0.35 })); front.rotation.y = Math.PI / 2; front.position.set(fx + FW / 2 + 0.0015, FH / 2 + 0.003, 0); fr.add(front);
       const hm = mat(0xaab4b8, { metalness: 0.6, roughness: 0.3 });
-      fr.add(box(0.02, 0.3, 0.014, hm, FW / 2 + 0.014, FH * 0.62, -FL / 2 + 0.05));               // 세로 손잡이(문 한쪽 가장자리)
-      fr.add(box(0.004, 0.008, 0.008, mat(0x3be07a, { emissive: 0x3be07a, emissiveIntensity: 0.9 }), FW / 2 + 0.003, FH * 0.93, FL / 2 - 0.05)); // 작동 표시등
+      fr.add(box(0.02, 0.28, 0.014, hm, fx + FW / 2 + 0.014, FH * 0.6, -FL / 2 + 0.05));          // 세로 손잡이
+      fr.add(box(0.004, 0.008, 0.008, mat(0x3be07a, { emissive: 0x3be07a, emissiveIntensity: 0.9 }), fx + FW / 2 + 0.003, FH * 0.93, FL / 2 - 0.05)); // 작동 표시등
     }
     // 걸레받이 + 흰 상판(앞으로 3 cm 튀어나옴)
     cab.add(box(D - 0.04, 0.08, L - 0.02, mat(0x4a3e33, { roughness: 0.8 }), -0.02, 0.04, 0));
@@ -468,17 +473,18 @@ export function buildRoom() {
     const dark = mat(0x23282b, { roughness: 0.7 });
     // 1) 천장형 에어컨(사진): 넓고 납작한 흰 본체 + 한쪽 긴 변의 은색 알루미늄 테두리 + 가는 이음선 + 아래쪽 가는 루버 그릴 + 우측 하단 표시창
     const ac = new THREE.Group(); ac.name = 'ceilingAircon';
-    const L = 1.5, Wd = 0.4, Ht = 0.06;
+    const L = 1.5, Wd = 0.4, Ht = 0.012;   // 천장에 매립: 본체가 천장 면에서 1.2 cm만 나온다(턱 없음)
     const silver = mat(0xcfd3d6, { roughness: 0.3, metalness: 0.65 });
     const panelM = mat(0xf4f5f4, { roughness: 0.42 });
-    ac.add(box(L, Ht, Wd, panelM, 0, h - Ht / 2, 0));                                         // 본체
-    ac.add(box(L + 0.05, 0.016, 0.026, silver, 0, h - 0.008, Wd / 2 + 0.002));                // 뒤쪽(벽쪽) 긴 변 은색 알루미늄 몰딩
-    ac.add(box(L + 0.05, 0.016, 0.012, silver, 0, h - 0.008, Wd / 2 - 0.016));
+    ac.add(box(L + 0.014, 0.003, Wd + 0.014, mat(0x8a9195, { roughness: 0.8 }), 0, h - 0.0015, 0));   // 천장 개구부 틈(얇은 그림자 선)
+    ac.add(box(L, Ht, Wd, panelM, 0, h - Ht / 2 - 0.001, 0));                                // 본체
+    ac.add(box(L, 0.013, 0.026, silver, 0, h - 0.0065, Wd / 2 - 0.013));                // 뒤쪽(벽쪽) 긴 변 은색 알루미늄 몰딩
+    
     ac.add(box(L - 0.02, 0.0016, 0.0035, mat(0x7a8084, { roughness: 0.6 }), 0, h - Ht - 0.0008, Wd / 2 - 0.085)); // 패널 이음선(얇은 검은 선)
     // 아래쪽 가는 루버 그릴: 어두운 오목판 + 가는 슬랫 다수
     const GL = L * 0.86, GW = 0.115, gz = -Wd / 2 + 0.085, gx = -0.02;
-    ac.add(box(GL, 0.003, GW, mat(0x6b7276, { roughness: 0.7 }), gx, h - Ht - 0.001, gz));
-    for (let k = 0; k < 11; k++) ac.add(box(GL - 0.01, 0.006, 0.0042, panelM, gx, h - Ht - 0.004, gz - GW / 2 + 0.008 + k * (GW - 0.016) / 10));
+    ac.add(box(GL, 0.003, GW, mat(0x6b7276, { roughness: 0.7 }), gx, h - Ht - 0.0025, gz));
+    for (let k = 0; k < 11; k++) ac.add(box(GL - 0.01, 0.003, 0.0042, panelM, gx, h - Ht - 0.0035, gz - GW / 2 + 0.008 + k * (GW - 0.016) / 10));
     ac.add(box(0.03, 0.002, 0.012, mat(0xdfe3e5, { roughness: 0.4 }), L / 2 - 0.07, h - Ht - 0.001, -Wd / 2 + 0.2));  // 우측 하단 작은 표시창
     ac.position.set(1.35, 0, -0.55); ac.rotation.y = Math.PI / 2;                                // 침대 오른쪽(모니터 쪽) 천장, 침대와 나란히, 그릴이 침대 쪽
     cg.add(ac);
@@ -818,25 +824,28 @@ export function buildRoom() {
       const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.162, 0.158, 0.035, 32), greyD); lip.scale.z = 0.86; lip.position.y = Hb + 0.005; b.add(lip);
       const dome = new THREE.Mesh(new THREE.SphereGeometry(0.158, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), grey); dome.scale.set(1, 0.5, 0.86); dome.position.y = Hb + 0.02; b.add(dome);
       const slot = box(0.2, 0.004, 0.06, mat(0x2d2f30), 0, Hb + 0.065, 0.075); slot.rotation.x = -0.35; b.add(slot);   // 앞쪽 스윙 투입구
-      if (kind === 0) { // 뚜껑 위 스티커(흰 바탕 + 청록 머리띠): 일반 쓰레기
-        const st = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.11), new THREE.MeshStandardMaterial({ roughness: 0.6, map: lab(340, 220, (c, W3, H3) => {
-          c.fillStyle = '#f4f5f3'; c.fillRect(0, 0, W3, H3); c.fillStyle = '#2bb3b6'; c.fillRect(0, 0, W3, 56);
-          c.fillStyle = '#fff'; c.font = `bold 30px ${FONT}`; c.textAlign = 'center'; c.fillText('일반 쓰레기', W3 / 2, 40);
-          c.fillStyle = '#3b4448'; c.font = `22px ${FONT}`; c.fillText('휴지 · 거즈 · 일회용품', W3 / 2, 100); c.fillText('음식물 · 병 · 캔 금지', W3 / 2, 135);
-          [60, 130, 200, 270].forEach(x => { c.strokeStyle = '#8a9498'; c.lineWidth = 3; c.strokeRect(x - 20, 158, 40, 48); });
-        }) }));
-        st.rotation.x = -Math.PI / 2 + 0.18; st.position.set(0, Hb + 0.095, -0.02); b.add(st);
-      } else { // 앞면 스티커: 노란 '일회용 기저귀…' + 흰 바탕 빨간 글씨
-        const f1 = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.1), new THREE.MeshStandardMaterial({ roughness: 0.6, map: lab(300, 200, (c, W3, H3) => {
-          c.fillStyle = '#f3d63a'; c.fillRect(0, 0, W3, H3); c.fillStyle = '#2a5d9a'; c.font = `bold 40px ${FONT}`; c.textAlign = 'center';
-          c.fillText('분리수거', W3 / 2, 70); c.font = `bold 24px ${FONT}`; c.fillText('플라스틱 · 캔', W3 / 2, 120); c.fillText('종이 · 비닐', W3 / 2, 160);
-        }) }));
-        f1.position.set(0, Hb * 0.62, 0.115 * 0.82 + 0.017); f1.rotation.x = -0.08; b.add(f1);
-        const f2 = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.06), new THREE.MeshStandardMaterial({ roughness: 0.6, map: lab(300, 120, (c, W3, H3) => {
-          c.fillStyle = '#f7f7f5'; c.fillRect(0, 0, W3, H3); c.strokeStyle = '#d33'; c.lineWidth = 4; c.strokeRect(3, 3, W3 - 6, H3 - 6);
-          c.fillStyle = '#c8221d'; c.font = `bold 28px ${FONT}`; c.textAlign = 'center'; c.fillText('음식물은 버리지', W3 / 2, 50); c.fillText('마세요!', W3 / 2, 92);
-        }) }));
-        f2.position.set(0, Hb * 0.62 - 0.085, 0.115 * 0.82 + 0.017); f2.rotation.x = -0.08; b.add(f2);
+      // 통 앞면(곡면)에 밀착해 붙이는 큰 라벨: 몸통과 같은 테이퍼·타원 단면의 원통 조각이라 떠 있거나 파묻히지 않는다
+      const rAt = (y) => 0.125 + 0.025 * (y / Hb);
+      const sticker = (y0, hh, arc, tex) => {
+        const geo = new THREE.CylinderGeometry(rAt(y0 + hh / 2) + 0.0025, rAt(y0 - hh / 2) + 0.0025, hh, 32, 1, true, -arc / 2, arc);
+        const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+        m.scale.z = 0.82; m.position.y = y0; b.add(m); return m;
+      };
+      if (kind === 0) { // 일반 쓰레기: 흰 바탕 + 청록 머리띠
+        sticker(0.30, 0.17, 1.25, lab(640, 420, (c, W3, H3) => {
+          c.fillStyle = '#f6f7f5'; c.fillRect(0, 0, W3, H3); c.fillStyle = '#1f9ea2'; c.fillRect(0, 0, W3, 160);
+          c.fillStyle = '#ffffff'; c.font = `bold 96px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('일반 쓰레기', W3 / 2, 84);
+          c.fillStyle = '#2c3a3e'; c.font = `bold 50px ${FONT}`; c.fillText('휴지 · 거즈 · 일회용품', W3 / 2, 240);
+          c.fillStyle = '#b3261e'; c.font = `bold 44px ${FONT}`; c.fillText('병 · 캔 · 음식물 금지', W3 / 2, 330);
+          c.strokeStyle = '#1f9ea2'; c.lineWidth = 10; c.strokeRect(5, 5, W3 - 10, H3 - 10);
+        }));
+      } else { // 분리수거: 노란 바탕 + 파란 글씨
+        sticker(0.30, 0.17, 1.25, lab(640, 420, (c, W3, H3) => {
+          c.fillStyle = '#f5d33a'; c.fillRect(0, 0, W3, H3); c.fillStyle = '#1f4f8f'; c.fillRect(0, 0, W3, 160);
+          c.fillStyle = '#ffffff'; c.font = `bold 110px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('분리수거', W3 / 2, 84);
+          c.fillStyle = '#1b2a44'; c.font = `bold 56px ${FONT}`; c.fillText('플라스틱 · 캔', W3 / 2, 245); c.fillText('종이 · 비닐', W3 / 2, 330);
+          c.strokeStyle = '#1f4f8f'; c.lineWidth = 10; c.strokeRect(5, 5, W3 - 10, H3 - 10);
+        }));
       }
       return b;
     };
