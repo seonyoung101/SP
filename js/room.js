@@ -139,9 +139,20 @@ export function buildRoom() {
     // 문틀: 문 구멍 둘레의 분홍 틀
     const fr = (dz, dy, z0, y0) => g.add(box(0.07, dy, dz, pinkDk, w / 2 - 0.02, y0, z0));
     fr(0.05, DH, DZ0 - 0.025, DH / 2); fr(0.05, DH, DZ1 + 0.025, DH / 2); fr(DW + 0.1, 0.05, DC, DH + 0.025);
-    // 문 밖 복도(밝은 벽면)가 열렸을 때 보이도록
-    const out = new THREE.Mesh(new THREE.PlaneGeometry(DW + 0.4, DH + 0.5), new THREE.MeshBasicMaterial({ color: 0x8d9a9d })); out.rotation.y = -Math.PI / 2; out.position.set(w / 2 + 0.9, DH / 2 + 0.2, DC); g.add(out);
-    g.add(box(0.9, DH + 0.5, 0.03, mat(0x7f8d90), w / 2 + 0.45, DH / 2 + 0.2, DZ0 - 0.02)); g.add(box(0.9, DH + 0.5, 0.03, mat(0x7f8d90), w / 2 + 0.45, DH / 2 + 0.2, DZ1 + 0.02));
+    // 문 밖 복도: 문이 열리면 밝게 켜진 병원 복도(바닥·벽·천장·조명)가 보이도록 간단히 만든다 (조명 영향을 받지 않는 재질 = 야간에도 복도 등은 켜져 있음)
+    const cor = new THREE.Group(); cor.name = 'corridor'; g.add(cor);
+    const CX0 = w / 2 + 0.03, CWD = 2.1, CZ0 = -1.6, CZ1 = 4.2, CH = h;
+    const bm = (c) => new THREE.MeshBasicMaterial({ color: c });
+    const flT = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'); c.fillStyle = '#c9cfcb'; c.fillRect(0, 0, 128, 128); c.strokeStyle = '#b3bab6'; c.lineWidth = 2; c.strokeRect(1, 1, 126, 126); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(CWD / 0.6, (CZ1 - CZ0) / 0.6); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    const cfl = new THREE.Mesh(new THREE.PlaneGeometry(CWD, CZ1 - CZ0), new THREE.MeshBasicMaterial({ map: flT })); cfl.rotation.x = -Math.PI / 2; cfl.position.set(CX0 + CWD / 2, 0.002, (CZ0 + CZ1) / 2); cor.add(cfl);
+    const cce = new THREE.Mesh(new THREE.PlaneGeometry(CWD, CZ1 - CZ0), bm(0xe9ecea)); cce.rotation.x = Math.PI / 2; cce.position.set(CX0 + CWD / 2, CH - 0.02, (CZ0 + CZ1) / 2); cor.add(cce);
+    for (let k = 0; k < 4; k++) { const lt = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.9), bm(0xffffff)); lt.rotation.x = Math.PI / 2; lt.position.set(CX0 + CWD / 2, CH - 0.025, CZ0 + 0.9 + k * 1.5); cor.add(lt); }       // 복도 형광등
+    const cfar = new THREE.Mesh(new THREE.PlaneGeometry(CZ1 - CZ0, CH), bm(0xdde3df)); cfar.rotation.y = -Math.PI / 2; cfar.position.set(CX0 + CWD, CH / 2, (CZ0 + CZ1) / 2); cor.add(cfar);    // 맞은편 벽
+    const cband = new THREE.Mesh(new THREE.PlaneGeometry(CZ1 - CZ0, 0.12), bm(0x9fb7a3)); cband.rotation.y = -Math.PI / 2; cband.position.set(CX0 + CWD - 0.004, 0.92, (CZ0 + CZ1) / 2); cor.add(cband);   // 손잡이(핸드레일) 띠
+    const cbase = new THREE.Mesh(new THREE.PlaneGeometry(CZ1 - CZ0, 0.1), bm(0xb7beba)); cbase.rotation.y = -Math.PI / 2; cbase.position.set(CX0 + CWD - 0.004, 0.05, (CZ0 + CZ1) / 2); cor.add(cbase);
+    [CZ0, CZ1].forEach((zz, q) => { const e = new THREE.Mesh(new THREE.PlaneGeometry(CWD, CH), bm(q ? 0xd2d8d4 : 0xd2d8d4)); e.rotation.y = q ? Math.PI : 0; e.position.set(CX0 + CWD / 2, CH / 2, zz); cor.add(e); });  // 복도 양 끝
+    for (const zz of [DC - 1.6, DC + 1.9]) { const dr = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 2.05), bm(0xc9b69a)); dr.rotation.y = -Math.PI / 2; dr.position.set(CX0 + CWD - 0.006, 1.025, zz); cor.add(dr); }    // 맞은편 병실 문
+    cor.add(box(0.03, CH - 0.02, 0.9 + 0.0, mat(0x8a948f), CX0 - 0.0, CH / 2, DZ0 - 0.46));      // 문 옆 바깥 벽면(복도 쪽 측벽) 시작선
     doorLeaf.position.z = DC;
   }
   // 문 위 피난구 유도등 (초록 바탕 + 달리는 사람 픽토그램). 밤에도 보이도록 조명 영향을 받지 않는 재질로 그린다
