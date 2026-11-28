@@ -828,10 +828,10 @@ export function buildPatient() {
     const calm = s.emotion <= 3.5 || s.posture === 'lying';
     const pointing = s.started && !s.done.has('stopIV');
     const hallu = s.hallucinating && !pointing;
-    const rT = pointing ? -1.15 : hallu ? -1.5 + Math.sin(t * 2.6) * 0.3 : calm ? -0.12 : -0.5 + Math.sin(t * 3.1) * 0.35 * amp;
+    const rT = pointing ? -1.15 : hallu ? -1.2 + Math.sin(t * 2.6) * 0.2 : calm ? -0.12 : -0.5 + Math.sin(t * 3.1) * 0.35 * amp;
     rArm.shoulder.rotation.x += (rT - rArm.shoulder.rotation.x) * k;
-    rArm.elbow.rotation.x += ((pointing ? -0.45 : hallu ? -0.35 : -0.2) - rArm.elbow.rotation.x) * k;
-    rArm.shoulder.rotation.z += ((hallu ? -(0.62 + Math.sin(t * 3.4) * 0.14) : -ARM_OUT) - rArm.shoulder.rotation.z) * k;
+    rArm.elbow.rotation.x += ((pointing ? -0.6 : hallu ? -0.9 + Math.sin(t * 2.6 + 1) * 0.1 : -0.2) - rArm.elbow.rotation.x) * k;
+    rArm.shoulder.rotation.z += ((hallu ? -(0.5 + Math.sin(t * 3.4) * 0.1) : -ARM_OUT) - rArm.shoulder.rotation.z) * k;
     const lT = calm ? -0.08 : -0.35 + Math.sin(t * 4.3) * 0.18 * amp;
     lArm.shoulder.rotation.x += (lT - lArm.shoulder.rotation.x) * k;
     lArm.elbow.rotation.x += ((calm ? -0.1 : -0.6) - lArm.elbow.rotation.x) * k;
