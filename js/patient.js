@@ -51,12 +51,33 @@ function ball(r, mat, sx = 1, sy = 1, sz = 1) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), mat); m.scale.set(sx, sy, sz); return m;
 }
 function tubeGeo(points, radius, seg = 36) {
-  const curve = new THREE.CatmullRomCurve3(points.map((p) => (Array.isArray(p) ? new THREE.Vector3(...p) : p.clone())), false, 'catmullrom', 0.35);
-  return new THREE.TubeGeometry(curve, seg, radius, 6, false);
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => (Array.isArray(p) ? new THREE.Vector3(...p) : p.clone())), false, 'centripetal');
+  return new THREE.TubeGeometry(curve, seg * 3, radius, 12, false); // 꺾임 없이 부드럽게: 중심 곡선 + 촘촘한 분할
 }
 function tube(points, radius, mat, seg) { return new THREE.Mesh(tubeGeo(points, radius, seg), mat); }
 
 // 이불: 다리 모양을 따라 주름·늘어짐이 있는 높이장 메쉬
+// 발쪽 담요: 두 발(발가락 포함)과 정강이를 덮는다. 좌표는 환자 모델(manGroup) 기준 — 발이 선 곳 z≈0.82~0.97, 발끝 높이 y≈0.10
+function buildFootBlanket(mat) {
+  const X0 = 0.47, Z0 = 0.50, Z1 = 1.16, nx = 70, nz = 60;
+  const geo = new THREE.PlaneGeometry(X0 * 2, Z1 - Z0, nx, nz);
+  geo.rotateX(-Math.PI / 2);
+  const p = geo.attributes.position;
+  const base = -0.14;                                   // 매트리스 위(모델 좌표)
+  const prof = [[0.50, 0.105], [0.60, 0.075], [0.72, 0.06], [0.82, 0.075], [0.88, 0.12], [0.93, 0.13], [0.985, 0.125], [1.03, 0.05], [1.08, -0.07], [1.16, base]];
+  const T = (z) => { for (let i = 1; i < prof.length; i++) if (z <= prof[i][0]) { const [z0, y0] = prof[i - 1], [z1, y1] = prof[i]; const u = smooth(z0, z1, z); return y0 + (y1 - y0) * u; } return base; };
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i) + (Z0 + Z1) / 2, ax = Math.abs(x);
+    const W = (1 - smooth(0.25, 0.40, ax)) * (1 - 0.2 * Math.exp(-((x / 0.06) ** 2)));
+    let h = base + 0.012 + (T(z) - base - 0.012) * W;
+    h += 0.004 * Math.sin(z * 31 + ax * 17) * W + 0.003 * Math.sin(x * 25 + z * 11) * W; // 잔주름
+    p.setX(i, x); p.setY(i, h); p.setZ(i, z);
+  }
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, mat); m.name = 'footBlanket';
+  return m;
+}
+
 function buildBlanket(mat) {
   const W = 1.14, L = 0.98;
   const geo = new THREE.PlaneGeometry(W, L, 60, 60);
@@ -244,8 +265,8 @@ export function buildPatient() {
   const FOLEY_TAIL = [[0.38, 0.84, -0.12], [0.52, 0.66, 0.1], [0.67, 0.52, 0.5]]; // 허리 쪽 → 소변백 유입관 (GLB 소변백이 로드되면 끝점을 바꾼다)
   const foleyPts = (tail) => [[0.15, 0.975, -0.25], [0.26, 0.965, -0.2], ...tail];
   const foleyKinkPts = (tail) => [[0.15, 0.975, -0.25], [0.2, 0.97, -0.21], [0.19, 1.03, -0.19], [0.26, 0.955, -0.17], ...tail];
-  const foleyOk = tube(foleyPts(FOLEY_TAIL), 0.011, tubeM, 40);
-  const foleyKink = tube(foleyKinkPts(FOLEY_TAIL), 0.011, tubeM, 40);
+  const foleyOk = tube(foleyPts(FOLEY_TAIL), 0.0055, tubeM, 40);
+  const foleyKink = tube(foleyKinkPts(FOLEY_TAIL), 0.0055, tubeM, 40);
   bed.add(foleyOk, foleyKink);
   const kinkMark = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.007, 8, 20), std(0xff8a1f, { emissive: 0x663300 }));
   kinkMark.position.set(0.19, 1.0, -0.19); kinkMark.rotation.y = Math.PI / 2; bed.add(kinkMark);
@@ -363,9 +384,10 @@ export function buildPatient() {
   function retubeIV(end) {
     if (end.distanceToSquared(lastEnd) < 1e-6) return;
     lastEnd.copy(end);
-    const mid1 = pumpOut.clone().lerp(end, 0.35); mid1.y -= 0.1;
-    const mid2 = pumpOut.clone().lerp(end, 0.72); mid2.y = Math.max(end.y + 0.03, mid2.y - 0.06);
-    const geo = tubeGeo([pumpOut, mid1, mid2, end], 0.007, 28);
+    const d = pumpOut.clone().lerp(end, 0.12); d.y -= 0.07;
+    const mid1 = pumpOut.clone().lerp(end, 0.4); mid1.y -= 0.12;
+    const mid2 = pumpOut.clone().lerp(end, 0.75); mid2.y = Math.max(end.y + 0.04, mid2.y - 0.07);
+    const geo = tubeGeo([pumpOut, d, mid1, mid2, end], 0.007, 28);
     ivTube.geometry.dispose(); ivTube.geometry = geo;
   }
 
@@ -416,9 +438,10 @@ export function buildPatient() {
     lying: { a: 0.12, torso: -(Math.PI / 2 - 0.12), yaw: 0, knee: 0, hx: 0, hz: -0.02 },
     edge: { a: 0.4, torso: -0.03, yaw: Math.PI / 2, knee: Math.PI / 2, hx: 0.2, hz: 0.4 },
   };
-  const ARM_OUT = 0.32;
+  const ARM_OUT = 0.62; // 양팔을 몸통에서 바깥으로 벌려 팔이 몸통과 겹치지 않게
   const state = { time: 0, frame: 0 };
   let hipY = MATTRESS_TOP + 0.115;
+  let footBlanket = null;
 
   // ============================================================ GLB 에셋 (로드되면 절차적 모델을 대체)
   const ASSET_URL = new URL('../assets/', import.meta.url);
@@ -439,6 +462,14 @@ export function buildPatient() {
     tasks.push(loadGLB('bed.glb').then((g) => {
       const m = g.scene; m.scale.setScalar(1.06); m.rotation.y = Math.PI / 2; m.position.y = 0.53;
       bed.add(m); bedHW.visible = false;
+      // 침대: 에나멜처럼 번쩍이지 않게, 면(코튼) 시트처럼 광택 없는 질감으로
+      m.traverse((o) => { if (!o.isMesh) return; for (const mt of [].concat(o.material)) {
+        mt.roughness = 1; mt.roughnessMap = null; mt.metalness = 0; mt.metalnessMap = null;
+        if ('clearcoat' in mt) { mt.clearcoat = 0; mt.clearcoatMap = null; }
+        if ('specularIntensity' in mt) mt.specularIntensity = 0.15;
+        if ('envMapIntensity' in mt) mt.envMapIntensity = 0.25;
+        if ('sheen' in mt) mt.sheen = 0;
+        mt.needsUpdate = true; } });
       try { // 매트리스 윗면 높이(침대 좌표): 위에서 아래로 쏜 광선으로 잰다
         root.updateMatrixWorld(true);
         const rc = new THREE.Raycaster(bed.localToWorld(new THREE.Vector3(-0.25, 2.5, 0.3)), new THREE.Vector3(0, -1, 0));
@@ -452,7 +483,10 @@ export function buildPatient() {
     tasks.push(loadGLB('sanitizer_bed.glb').then((gl) => {
       root.updateMatrixWorld(true);
       const g = new THREE.Group(); g.name = 'bedSanitizer';
-      g.position.copy(root.worldToLocal(new THREE.Vector3(0.36, 0.70, -0.215 + 0.05)));
+      const KS = 1 / 3;                     // 크기 1/3 (병 높이 0.30 m → 0.10 m)
+      const FACE_Z = -0.215, TOP_Y = 1.02;  // 풋보드 바깥면 z, 풋보드 윗선 y (월드)
+      g.scale.setScalar(KS);
+      g.position.copy(bed.worldToLocal(new THREE.Vector3(0.38, TOP_Y - 0.222 * KS, FACE_Z + 0.046 * KS))); // 펌프 머리 윗끝 = 풋보드 윗선, 고정판 뒷면 = 풋보드 면
       const steel = new THREE.MeshStandardMaterial({ color: 0x9aa4aa, metalness: 0.55, roughness: 0.35 });
       const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
       add(new THREE.BoxGeometry(0.12, 0.09, 0.006), steel, 0, 0.02, -0.043);                                    // 풋보드에 대는 고정판
@@ -464,7 +498,7 @@ export function buildPatient() {
       const sc = gl.scene, box = new THREE.Box3().setFromObject(sc), k = 0.30 / (box.max.y - box.min.y), c = box.getCenter(new THREE.Vector3());
       sc.scale.setScalar(k); sc.position.set(-c.x * k, -box.min.y * k - 0.078, -c.z * k);   // 바닥 가운데가 원점
       const mdl = new THREE.Group(); mdl.add(sc); g.add(mdl);
-      root.add(g);
+      bed.add(g);
     }));
     // 침상 난간: A 병실과 같은 rail.glb (버튼 패널이 바깥쪽). 길이 1.15 m, 윗면은 매트리스 위 약 31 cm
     tasks.push(loadGLB('rail.glb').then((g) => {
@@ -492,7 +526,16 @@ export function buildPatient() {
         const AX = -0.015, AZ = -0.02, Y0 = 1.72, K = 0.6, LIFT = 0.14;
         for (let i = 0; i < pos.count; i++) {
           v.fromBufferAttribute(pos, i).applyMatrix4(M);
-          if (v.y >= Y0) { v.x = AX + (v.x - AX) * K; v.z = AZ + (v.z - AZ) * K; v.y = Y0 + (v.y - Y0) * K + LIFT; }
+          if (v.y >= Y0) {
+            v.x = AX + (v.x - AX) * K; v.z = AZ + (v.z - AZ) * K; v.y = Y0 + (v.y - Y0) * K + LIFT;
+            // 가로로 뻗은 걸이 길이를 2/3로, 끝의 고리(갈고리)는 크기 1/3로 (굵기는 유지)
+            const dx = v.x - AX, dz = v.z - AZ, r = Math.hypot(dx, dz);
+            const RH = 0.215, RA = 0.04, YA = 1.875; // 고리 시작 반경 / 허브 반경 / 가로대 높이
+            let r2 = r;
+            if (r > RA) r2 = r <= RH ? RA + (r - RA) * (2 / 3) : RA + (RH - RA) * (2 / 3) + (r - RH) / 3;
+            if (r > 1e-6) { v.x = AX + dx * r2 / r; v.z = AZ + dz * r2 / r; }
+            if (r > RH - 0.01 && v.y < YA) v.y = YA - (YA - v.y) / 3;
+          }
           else if (v.y > 1.0) v.y += LIFT * (v.y - 1.0) / (Y0 - 1.0);
           v.applyMatrix4(Mi); pos.setXYZ(i, v.x, v.y, v.z);
         }
@@ -504,11 +547,12 @@ export function buildPatient() {
       const hookY = 1.72 + (1.80 - 1.72) * 0.6 + 0.14;   // 줄어든 갈고리 높이
       const sP = 0.16; const pcx = 0.30 * sP; const pcy = 1.20; // 펌프: 크기 2/3, 화면 높이가 앉은 환자 어깨(약 1.27 m) 정도 // 펌프 크기·위치 (모델 클램프가 -x쪽)
       const pumpIn = new THREE.Vector3(pcx + 0.23 * sP, pcy + 0.92 * sP, -0.01);
-      [[0.13, 0.277]].forEach(([x, sc], i) => {
+      [[0.095, 0.277]].forEach(([x, sc], i) => {
         const b = bg.scene.clone(true); b.scale.setScalar(sc);
         const y = hookY - 0.93 * sc; b.position.set(x, y, 0); pole.add(b);
         const luerY = y - 0.93 * sc;
-        const t = tube([[x, luerY + 0.01, 0], [x * 0.75, luerY - 0.09, 0.03], [x * 0.3, luerY - 0.03, 0.04], [pumpIn.x, pumpIn.y, pumpIn.z]], 0.0055, plasticTube, 24); pole.add(t);
+        const mx = (x + pumpIn.x) / 2;
+        const t = tube([[x, luerY + 0.01, 0], [x, luerY - 0.03, 0.006], [mx, luerY - 0.075, 0.022], [pumpIn.x + 0.012, pumpIn.y + 0.035, pumpIn.z + 0.01], [pumpIn.x, pumpIn.y, pumpIn.z]], 0.0055, plasticTube, 24); pole.add(t);
         if (i === 0) { dropAt.x = x; dropAt.y = y + 0.12 * sc; }
       });
       // 펌프: 폴대에 클램프로 고정 (모델 클램프가 -x쪽)
@@ -559,14 +603,15 @@ export function buildPatient() {
       // Foley: 유입관 끝(모델 좌표 (0.169, -0.292, 0))까지 위에서 내려와 연결
       const end = [grp.position.x + S * (0.169 - C[0]), grp.position.y + S * (-0.292 - C[1]), grp.position.z];
       const tail = [[0.38, 0.84, -0.12], [0.52, 0.66, 0.1], [end[0] - 0.05, end[1] + 0.3, end[2] - 0.2], [end[0] - 0.015, end[1] + 0.1, end[2] - 0.06], end];
-      foleyOk.geometry.dispose(); foleyOk.geometry = tubeGeo(foleyPts(tail), 0.011, 40);
-      foleyKink.geometry.dispose(); foleyKink.geometry = tubeGeo(foleyKinkPts(tail), 0.011, 40);
-      const joint = new THREE.Mesh(new THREE.CylinderGeometry(0.0135, 0.0135, 0.03, 12), std(0xf4f6f7, { roughness: 0.5 }));
+      foleyOk.geometry.dispose(); foleyOk.geometry = tubeGeo(foleyPts(tail), 0.0055, 40);
+      foleyKink.geometry.dispose(); foleyKink.geometry = tubeGeo(foleyKinkPts(tail), 0.0055, 40);
+      const joint = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.026, 12), std(0xf4f6f7, { roughness: 0.5 }));
       joint.position.set(end[0], end[1] + 0.01, end[2]); bed.add(joint);
     }));
     // 환자 (남편 모델)
     tasks.push(loadMan(new URL('man.glb', ASSET_URL).href, { gown: qs.get('clothes') !== '1' }).then((m) => {
       man = m; manGroup = new THREE.Group(); manGroup.scale.setScalar(0.9); manGroup.add(m.mesh); bed.add(manGroup);
+      footBlanket = buildFootBlanket(new THREE.MeshStandardMaterial({ color: 0xc9dccf, roughness: 1, metalness: 0, side: THREE.DoubleSide })); manGroup.add(footBlanket);
       patient.visible = false; hipY = MATTRESS_TOP + 0.15;
       // 정맥주사 부위: 오른 손등 (소매가 아래팔을 덮고 있어서)
       const hf = new THREE.Group(); hf.position.set(-0.235, 0, 0); hf.quaternion.copy(HQ(+1)); m.bones.rElbow.add(hf);
@@ -641,6 +686,7 @@ export function buildPatient() {
     patient.rotation.y = cur.yaw;
     patient.position.set(cur.hx, hipY, cur.hz);
     legs.forEach((l) => { l.knee.rotation.x = cur.knee; });
+    if (footBlanket) footBlanket.visible = s.posture !== 'edge';
     blanket.visible = false; sheetFold.visible = false; pile.visible = false; // 담요는 치웠다 (시연 장면에서 환자·소변줄이 잘 보이도록)
 
     // 팔 움직임: 흥분할수록 크게
@@ -651,7 +697,7 @@ export function buildPatient() {
     const rT = pointing ? -1.15 : hallu ? -1.5 + Math.sin(t * 2.6) * 0.3 : calm ? -0.12 : -0.5 + Math.sin(t * 3.1) * 0.35 * amp;
     rArm.shoulder.rotation.x += (rT - rArm.shoulder.rotation.x) * k;
     rArm.elbow.rotation.x += ((pointing ? -0.45 : hallu ? -0.35 : -0.2) - rArm.elbow.rotation.x) * k;
-    rArm.shoulder.rotation.z += ((hallu ? -(0.5 + Math.sin(t * 3.4) * 0.22) : -ARM_OUT) - rArm.shoulder.rotation.z) * k;
+    rArm.shoulder.rotation.z += ((hallu ? (0.35 + Math.sin(t * 3.4) * 0.3) : -ARM_OUT) - rArm.shoulder.rotation.z) * k;
     const lT = calm ? -0.08 : -0.35 + Math.sin(t * 4.3) * 0.18 * amp;
     lArm.shoulder.rotation.x += (lT - lArm.shoulder.rotation.x) * k;
     lArm.elbow.rotation.x += ((calm ? -0.1 : -0.6) - lArm.elbow.rotation.x) * k;
