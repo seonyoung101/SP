@@ -740,16 +740,60 @@ export function buildRoom() {
     const mir = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshStandardMaterial({ map: mt, metalness: 0.5, roughness: 0.12, emissive: 0x8fa5ae, emissiveIntensity: 0.22 })); mir.position.z = 0.0115; mg.add(mir);
   }
 
-  // 쓰레기통 (세면대 옆 바닥): 갈색 통 + 입구에 걸친 흰 비닐봉투
+  // 쓰레기통 3종 (세면대 옆 바닥, 벽에 붙여): 회색 스윙뚜껑 통 2개 + 주황색 의료폐기물 박스(바이오해저드 비닐)
   {
-    const tg = new THREE.Group(); tg.name = 'trashCan'; tg.position.set(w / 2 - 0.2, 0, -0.1 - 0.45); tg.scale.setScalar(0.9); g.add(tg);
-    const R = 0.125, Hh = 0.34; const binM = new THREE.MeshStandardMaterial({ color: 0xb89a72, roughness: 0.75, side: THREE.DoubleSide });
-    const wall = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 0.93, Hh, 36, 1, true), binM); wall.position.y = Hh / 2; tg.add(wall);
-    const bt = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.93, R * 0.93, 0.006, 36), binM); bt.position.y = 0.003; tg.add(bt);
-    const rimT = new THREE.Mesh(new THREE.TorusGeometry(R, 0.004, 8, 40), mat(0x9d8260, { roughness: 0.7 })); rimT.rotation.x = Math.PI / 2; rimT.position.y = Hh; tg.add(rimT);
-    const bagM = new THREE.MeshStandardMaterial({ color: 0xf6f7f7, roughness: 0.5, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
-    const b1 = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.012, R + 0.004, 0.07, 36, 1, true), bagM); b1.position.y = Hh - 0.02; tg.add(b1);
-    const b2 = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.004, R - 0.012, 0.18, 36, 1, true), bagM); b2.position.y = Hh - 0.1; tg.add(b2);
+    const tg = new THREE.Group(); tg.name = 'trashCan'; g.add(tg);
+    const grey = new THREE.MeshStandardMaterial({ color: 0xa9a699, roughness: 0.7 });
+    const greyD = new THREE.MeshStandardMaterial({ color: 0x8d8a7f, roughness: 0.7 });
+    const lab = (W3, H3, draw) => { const cv = document.createElement('canvas'); cv.width = W3; cv.height = H3; draw(cv.getContext('2d'), W3, H3); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+    const swingBin = (kind) => {
+      const b = new THREE.Group(); const Hb = 0.5;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.125, Hb, 32), grey); body.scale.z = 0.82; body.position.y = Hb / 2; b.add(body);
+      const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.162, 0.158, 0.035, 32), greyD); lip.scale.z = 0.86; lip.position.y = Hb + 0.005; b.add(lip);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.158, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), grey); dome.scale.set(1, 0.5, 0.86); dome.position.y = Hb + 0.02; b.add(dome);
+      const slot = box(0.2, 0.004, 0.06, mat(0x2d2f30), 0, Hb + 0.065, 0.075); slot.rotation.x = -0.35; b.add(slot);   // 앞쪽 스윙 투입구
+      if (kind === 0) { // 뚜껑 위 분리배출 스티커(흰 바탕 + 청록 머리띠)
+        const st = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.11), new THREE.MeshStandardMaterial({ roughness: 0.6, map: lab(340, 220, (c, W3, H3) => {
+          c.fillStyle = '#f4f5f3'; c.fillRect(0, 0, W3, H3); c.fillStyle = '#2bb3b6'; c.fillRect(0, 0, W3, 56);
+          c.fillStyle = '#fff'; c.font = `bold 30px ${FONT}`; c.textAlign = 'center'; c.fillText('일반 폐기물', W3 / 2, 40);
+          c.fillStyle = '#3b4448'; c.font = `22px ${FONT}`; c.fillText('휴지 · 거즈 · 일회용품', W3 / 2, 100); c.fillText('음식물 · 병 · 캔 금지', W3 / 2, 135);
+          [60, 130, 200, 270].forEach(x => { c.strokeStyle = '#8a9498'; c.lineWidth = 3; c.strokeRect(x - 20, 158, 40, 48); });
+        }) }));
+        st.rotation.x = -Math.PI / 2 + 0.18; st.position.set(0, Hb + 0.095, -0.02); b.add(st);
+      } else { // 앞면 스티커: 노란 '일회용 기저귀…' + 흰 바탕 빨간 글씨
+        const f1 = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.1), new THREE.MeshStandardMaterial({ roughness: 0.6, map: lab(300, 200, (c, W3, H3) => {
+          c.fillStyle = '#f3d63a'; c.fillRect(0, 0, W3, H3); c.fillStyle = '#c8221d'; c.font = `bold 34px ${FONT}`; c.textAlign = 'center';
+          c.fillText('일회용 기저귀는', W3 / 2, 60); c.fillText('이곳에 버려', W3 / 2, 110); c.fillText('주세요', W3 / 2, 160);
+        }) }));
+        f1.position.set(0, Hb * 0.62, 0.115 * 0.82 + 0.017); f1.rotation.x = -0.08; b.add(f1);
+        const f2 = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.06), new THREE.MeshStandardMaterial({ roughness: 0.6, map: lab(300, 120, (c, W3, H3) => {
+          c.fillStyle = '#f7f7f5'; c.fillRect(0, 0, W3, H3); c.strokeStyle = '#d33'; c.lineWidth = 4; c.strokeRect(3, 3, W3 - 6, H3 - 6);
+          c.fillStyle = '#c8221d'; c.font = `bold 28px ${FONT}`; c.textAlign = 'center'; c.fillText('음식물은 버리지', W3 / 2, 50); c.fillText('마세요!', W3 / 2, 92);
+        }) }));
+        f2.position.set(0, Hb * 0.62 - 0.085, 0.115 * 0.82 + 0.017); f2.rotation.x = -0.08; b.add(f2);
+      }
+      return b;
+    };
+    const A = swingBin(0); A.position.set(-0.9, 0, 0); tg.add(A);
+    const B = swingBin(1); B.position.set(-0.22, 0, 0); tg.add(B);
+    // 주황색 의료폐기물 박스 + 주황 비닐 + 바이오해저드 마크
+    {
+      const bx = new THREE.Group(); const BW = 0.3, BH = 0.4;
+      const card = new THREE.MeshStandardMaterial({ color: 0xd9a27a, roughness: 0.85, side: THREE.DoubleSide });
+      [[BW, BH, 0, 0, BW / 2], [BW, BH, Math.PI, 0, -BW / 2], [BW, BH, Math.PI / 2, BW / 2, 0], [BW, BH, -Math.PI / 2, -BW / 2, 0]].forEach(([ww, hh, ry, px, pz]) => {
+        const pl = new THREE.Mesh(new THREE.PlaneGeometry(ww, hh), card); pl.rotation.y = ry; pl.position.set(px, hh / 2, pz); bx.add(pl);
+      });
+      const bag = new THREE.MeshStandardMaterial({ color: 0xe9873c, roughness: 0.55, side: THREE.DoubleSide });
+      const bg = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.42, 4, 1, true), bag); bg.rotation.y = Math.PI / 4; bg.position.y = BH - 0.02; bx.add(bg);
+      const bgFold = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.06, 4, 1, true), bag); bgFold.rotation.y = Math.PI / 4; bgFold.position.y = BH + 0.19; bx.add(bgFold);
+      const hz = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.14), new THREE.MeshBasicMaterial({ transparent: true, map: lab(256, 256, (c, W3, H3) => {
+        c.strokeStyle = '#2a1a12'; c.fillStyle = '#2a1a12'; c.lineWidth = 10; c.translate(128, 128);
+        c.beginPath(); c.arc(0, 0, 18, 0, 7); c.stroke();
+        for (let k = 0; k < 3; k++) { c.save(); c.rotate(k * 2.094); c.beginPath(); c.arc(0, -62, 52, 0.35, 2.8); c.stroke(); c.beginPath(); c.arc(0, -62, 20, 0, 7); c.fill(); c.restore(); }
+      }) })); hz.position.set(0, BH + 0.1, 0.01 + BW / 2 - 0.01); bx.add(hz);
+      bx.position.set(-0.55, 0, 0); tg.add(bx);
+    }
+    tg.rotation.y = -Math.PI / 2; tg.position.set(w / 2 - 0.2, 0, 0); // 앞면이 병실 안쪽(-x)을 향하도록, 벽에 바짝
   }
 
   // 환자 슬리퍼 (침대 환자 오른쪽 바닥, 가지런히): 검은 슬라이드형, 앞코가 침대 바깥(-x)을 향함
