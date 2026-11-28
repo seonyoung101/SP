@@ -108,7 +108,10 @@ export function createDemo(ctx) {
   const baseSpeed = Math.max(0.2, parseFloat(qs.get('speed') || '1'));
   let speedMul = baseSpeed;
   // cut=short(기본): 발표용 압축본 — 환경 안내 5곳만, 시연 본편은 1.35배속. cut=full: 전체본(환경 9곳, 1배속)
-  const cut = qs.get('cut') === 'full' ? 'full' : 'short';
+  const cutQ = qs.get('cut');
+  const cut = cutQ === 'full' ? 'full' : (cutQ === '3' || cutQ === '3min') ? 'min3' : 'short';
+  // cut=3: 발표용 3분 컷 — 핵심 장면(안전 확보·환시·원인 해결·Nu-DESC·감정 인정·SBAR/read-back·종료)만 남긴다
+  const KEEP3 = new Set(['stopIV', 'bedLow', 'orientation', 'vitals', 'fixKink', 'nudesc', 'reorient', 'validate', 'explainUrine', 'callWife', 'sbar', 'readback_wrong', 'readback', 'reassess']);
   const SHORT_FACTOR = 1.5;
   const showClock = qs.get('clock') === '1';
   let vt = 0; let vtRun = false; let lastChap = -1; let lastNowMs = performance.now();
@@ -261,8 +264,9 @@ export function createDemo(ctx) {
     aborted = false;
     for (const st of SCRIPT) {
       if (aborted) return;
-      if (st.env && (!showEnv || (cut === 'short' && !st.short))) continue;
-      if (!st.env && cut === 'short') speedMul = baseSpeed * SHORT_FACTOR;
+      if (st.env && (!showEnv || (cut !== 'full' && !st.short) || (cut === 'min3' && st.cam !== 'wide'))) continue;
+      if (cut === 'min3' && !st.env && !st.start && !st.wait && !KEEP3.has(st.act || st.fn)) continue;
+      if (!st.env && cut !== 'full') speedMul = baseSpeed * SHORT_FACTOR;
       if (st.t != null && sc.started) fastForward(st.t);
       const slow = st.env ? 2 : 1; // 처음 환경·장비 설명 구간은 0.5배속(체류·카메라 이동·카드 표시 시간을 2배로)
       if (st.cam) go(st.cam, (st.camDur ?? 3) * slow);
