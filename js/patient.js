@@ -596,14 +596,15 @@ export function buildPatient() {
         geo.translate(0, 0, -0.009);
         const m = new THREE.Mesh(geo, railM); holder.add(m); return { x0, x1 };
       };
-      plate(-0.52, 0.05, -0.12, 0.345, [0.09, 0.30, 0.40, 0.12]);   // 머리 쪽(크고 높은 판, 큰 손잡이 구멍)
-      const ft = plate(0.30, 0.85, -0.17, 0.33, [0.06, 0.25, 0.31, 0.095]); // 발 쪽(손잡이 판). 머리 쪽 판과의 사이(0.05~0.30)를 비워 소변백을 걸 자리로 쓴다
+      // 실물 비율: 낮고 길쭉한 판. 머리 쪽은 크게 뚫린 고리형(루프) 난간, 발 쪽은 길쭉한 손잡이 홈이 난 판
+      plate(-0.72, 0.12, -0.12, 0.27, [0.10, 0.075, 0.64, 0.19]);
+      const ft = plate(0.36, 0.95, -0.12, 0.23, [0.07, 0.115, 0.45, 0.075]); // 머리 쪽 판과의 사이(0.12~0.36)를 비워 소변백을 걸 자리로 쓴다
       // 바깥면 침대 조작 리모컨 패널(위·아래 버튼 + 정지)
-      const pw = 0.075, ph = 0.2;
+      const pw = 0.058, ph = 0.145;
       const rm = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshStandardMaterial({ map: remoteTex(), roughness: 0.5 }));
-      rm.position.set((ft.x0 + ft.x1) / 2 + 0.0, 0.03, 0.0285); holder.add(rm);
-      const rmBack = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.012, ph + 0.012, 0.004), std(0xf3f1ea, { roughness: 0.5 }));
-      rmBack.position.set(rm.position.x, 0.03, 0.0265); holder.add(rmBack);
+      rm.position.set((ft.x0 + ft.x1) / 2, -0.005, 0.0285); holder.add(rm);
+      const rmBack = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.01, ph + 0.01, 0.004), std(0xf3f1ea, { roughness: 0.5 }));
+      rmBack.position.set(rm.position.x, -0.005, 0.0265); holder.add(rmBack);
       holder.position.y = 0; // 판 아래쪽이 매트리스 옆면을 덮는다
     });
     // 수액 폴대 + 수액백(튜브 일체형) + 주입 펌프
@@ -691,8 +692,8 @@ export function buildPatient() {
       urine2.position.x = -0.111; urine2.renderOrder = 1;
       const inner = new THREE.Group(); inner.position.set(-C[0], -C[1], -C[2]); inner.add(urine2, body, rest);
       // 걸이가 침대 난간 하단 봉(x 0.5, y 0.54)에 걸리도록 위치를 잡는다
-      const grp = new THREE.Group(); grp.position.set(0.5, 0.316, 0.175); grp.rotation.y = Math.PI / 2; grp.scale.setScalar(S); grp.add(inner); bed.add(grp); // 두 난간 판 사이 빈 자리에, 옆에서 볼 때 정면이 보이도록 돌려서 건다
-      const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0x9aa4aa, metalness: 0.55, roughness: 0.35 })); peg.rotation.z = Math.PI / 2; peg.position.set(0.455, 0.316 + S * (0.43 - C[1]), 0.175); bed.add(peg); // 침대 옆면에서 나온 걸이 봉
+      const grp = new THREE.Group(); grp.position.set(0.5, 0.316, 0.24); grp.rotation.y = Math.PI / 2; grp.scale.setScalar(S); grp.add(inner); bed.add(grp); // 두 난간 판 사이 빈 자리에, 옆에서 볼 때 정면이 보이도록 돌려서 건다
+      const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0x9aa4aa, metalness: 0.55, roughness: 0.35 })); peg.rotation.z = Math.PI / 2; peg.position.set(0.455, 0.316 + S * (0.43 - C[1]), 0.24); bed.add(peg); // 침대 옆면에서 나온 걸이 봉
       bagGroup.visible = false;
       ubag = { urine: urine2, floor: -0.215, h: (lv) => 0.04 + ((lv * 1.6) / BH) * 0.42 };
       // Foley: 소변백의 자체 유입관(중간 연결부가 생기던 부분)을 없애고, 한 줄로 백 윗면 유입구까지 곧바로 이어 준다
@@ -861,9 +862,14 @@ export function buildPatient() {
       if (hoseT > 0.08) {
         hoseT = 0; cuffHoseSrc.getWorldPosition(tmpV); root.worldToLocal(tmpV);
         const a = tmpV.clone(); const b = MON_PORT;
-        const m1 = a.clone().lerp(b, 0.35); m1.y = Math.min(a.y, b.y) - 0.18;
-        const m2 = a.clone().lerp(b, 0.75); m2.y = Math.min(a.y, b.y) - 0.1;
-        cuffHose.geometry.dispose(); cuffHose.geometry = tubeGeo([a, m1, m2, b], 0.006, 24);
+        // 호스는 난간 판을 뚫지 않도록 난간 윗선 위로 넘겨서 모니터 포트로 간다(난간을 내리면 매트리스 위를 지난다)
+        const railTop = bed.position.y + rails[1].position.y + 0.30;
+        const yOver = Math.max(railTop + 0.05, bed.position.y + MATTRESS_TOP + 0.03);
+        const a2 = a.clone(); a2.y += 0.03; a2.x += 0.05;
+        const pIn = new THREE.Vector3(a.x + (0.47 - a.x) * 0.6, Math.max(a.y - 0.01, yOver - 0.01), a.z + (b.z - a.z) * 0.3);
+        const pOver = new THREE.Vector3(0.52, yOver, a.z + (b.z - a.z) * 0.5);
+        const pOut = new THREE.Vector3(0.82, Math.max(yOver - 0.03, (yOver + b.y) / 2 - 0.1), a.z + (b.z - a.z) * 0.8);
+        cuffHose.geometry.dispose(); cuffHose.geometry = tubeGeo([a, a2, pIn, pOver, pOut, b], 0.006, 40);
       }
     }
 
