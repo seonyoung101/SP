@@ -96,7 +96,7 @@ function buildIVPole() {
 // 발쪽 담요: 두 다리 위에 얇게 걸쳐 두 다리 윤곽을 따라 가볍게 덮이고, 다리 바깥은 천이 매트리스 쪽으로 흘러내려 침대 옆면을 따라 늘어진다.
 // 좌표는 환자 모델(manGroup) 기준 — 발이 선 곳 z≈0.82~0.97, 발끝 높이 y≈0.10
 function buildFootBlanket(mat) {
-  const X0 = 0.535, Z0 = -0.08, Z1 = 1.22, nx = 180, nz = 120;
+  const X0 = 0.5, Z0 = -0.08, Z1 = 1.2, nx = 170, nz = 120;   // 매트리스 윗면 안쪽만 덮는다(옆·발치로 늘어진 부분 없음)
   const geo = new THREE.PlaneGeometry(X0 * 2, Z1 - Z0, nx, nz);
   geo.rotateX(-Math.PI / 2);
   const p = geo.attributes.position;
@@ -121,7 +121,7 @@ function buildFootBlanket(mat) {
     }
     h += 0.035 * Math.exp(-(((u - 0.13) / 0.12) ** 2)) * Math.exp(-(((z - 0.95) / 0.16) ** 2));   // 발끝이 천 밖으로 비치지 않게 발 부분을 살짝 더 올린다
     h += 0.01 * Math.exp(-(((z - 0.04) / 0.035) ** 2)) * (1 - smooth(0.28, 0.42, u));   // 접어 올린 허리 가장자리 단
-    h -= 0.36 * smooth(0.497, 0.531, u);                                                  // 매트리스 가장자리(x≈±0.5)를 넘어 옆면을 따라 늘어짐(난간 안쪽 면 0.54 안쪽에서 멈춤)
+    h = Math.max(h, base + 0.004);                                                        // 매트리스 윗면 아래로는 내려가지 않는다
     p.setX(i, x); p.setY(i, h); p.setZ(i, z);
   }
   geo.computeVertexNormals();
@@ -524,8 +524,8 @@ export function buildPatient() {
   const ASSET_URL = new URL('../assets/', import.meta.url);
   const qs = new URLSearchParams(location.search);
   let man = null; let manGroup = null; let backrest = null; let glbBags = false;
-  let cuffObj = null; let cuffHose = null; let cuffHoseSrc = null; let hoseT = 0;
-  const MON_PORT = new THREE.Vector3(1.22, 1.22, -0.16); // 활력징후 모니터 옆면 포트 (root 좌표)
+  let cuffObj = null; let cuffHose = null; let cuffHoseSrc = null; let hoseT = 0; let spoT = 0; let spoHose = null; let spoHoseSrc = null;
+  const MON_PORT = new THREE.Vector3(1.22, 1.22, -0.16); const MON_PORT_SPO = new THREE.Vector3(1.22, 1.16, -0.22); // 활력징후 모니터 옆면 포트 (root 좌표)
   const HQ = (side) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), side > 0 ? -Math.PI / 2 : Math.PI / 2); // 팔을 아래로 늘어뜨리는 회전
   const qSh = new THREE.Quaternion(); const qEl = new THREE.Quaternion(); const eul = new THREE.Euler();
   const handLoader = new GLTFLoader();
@@ -726,6 +726,16 @@ export function buildPatient() {
       const cuffPort = new THREE.Object3D(); cuffPort.position.set(0.07, 0.0, 0.068); cuffObj.add(cuffPort); cuffHoseSrc = cuffPort;
       cuffObj.position.set(0.17, -0.045, -0.012); cuffObj.rotation.z = -0.26; m.bones.lShoulder.add(cuffObj);
       cuffHose = new THREE.Mesh(tubeGeo([[0, 0, 0], [0.1, 0, 0], [0.2, 0, 0]], 0.006), std(0x2b2f33, { roughness: 0.6 })); root.add(cuffHose);
+      // SpO₂ 센서: 왼쪽 손 검지(혈압 커프 쪽 팔과 같은 쪽, 모니터 쪽)에 끼운 집게형 프로브 + 케이블이 모니터 SpO₂ 포트로 연결된다
+      {
+        const spo = new THREE.Group(); spo.name = 'spo2Probe';
+        const body = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.05, 0.05, 3, 0.012), std(0xe9eef1, { roughness: 0.45 })); spo.add(body);
+        const cap = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.052, 0.052, 3, 0.012), std(0x2a6fb8, { roughness: 0.4 })); cap.position.x = -0.05; spo.add(cap);
+        const led = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 10, 8), new THREE.MeshStandardMaterial({ color: 0xff2a1a, emissive: 0xff2a1a, emissiveIntensity: 1.2 })); led.position.set(0.02, 0.0, 0.0255); spo.add(led);
+        const port = new THREE.Object3D(); port.position.set(-0.075, 0, 0); spo.add(port); spoHoseSrc = port;
+        spo.position.set(0.30, -0.028, -0.021); m.bones.lElbow.add(spo);   // 모델 좌표: 팔꿈치 뼈 기준 손끝 쪽
+        spoHose = new THREE.Mesh(tubeGeo([[0, 0, 0], [0.1, 0, 0], [0.2, 0, 0]], 0.0032), std(0xd7dcdf, { roughness: 0.5 })); root.add(spoHose);
+      }
       const put = (o, x, y, z) => { o.position.set(x, y, z); site.add(o); };
       bloodSite = site; bloodMat = m.mesh.material;
       put(blood, 0, 0, 0); put(smear, 0.012, -0.035, -0.004); put(gauze, 0, 0, 0.006); put(tape, 0, 0, 0.007);
@@ -890,6 +900,21 @@ export function buildPatient() {
         const pOver = new THREE.Vector3(0.52, yOver, a.z + (b.z - a.z) * 0.5);
         const pOut = new THREE.Vector3(0.82, Math.max(yOver - 0.03, (yOver + b.y) / 2 - 0.1), a.z + (b.z - a.z) * 0.8);
         cuffHose.geometry.dispose(); cuffHose.geometry = tubeGeo([a, a2, pIn, pOver, pOut, b], 0.006, 40);
+      }
+    }
+
+    if (spoHose && spoHoseSrc) {
+      spoT += dt;
+      if (spoT > 0.08) {
+        spoT = 0; spoHoseSrc.getWorldPosition(tmpV); root.worldToLocal(tmpV);
+        const a = tmpV.clone(); const b = MON_PORT_SPO;
+        const railTop = bed.position.y + rails[1].position.y + 0.30;
+        const yOver = Math.max(railTop + 0.05, bed.position.y + MATTRESS_TOP + 0.03);
+        const a2 = a.clone(); a2.y += 0.025; a2.x += 0.04;
+        const pIn = new THREE.Vector3(a.x + (0.47 - a.x) * 0.6, Math.max(a.y - 0.005, yOver - 0.012), a.z + (b.z - a.z) * 0.25);
+        const pOver = new THREE.Vector3(0.52, yOver + 0.004, a.z + (b.z - a.z) * 0.5);
+        const pOut = new THREE.Vector3(0.82, Math.max(yOver - 0.04, (yOver + b.y) / 2 - 0.12), a.z + (b.z - a.z) * 0.8);
+        spoHose.geometry.dispose(); spoHose.geometry = tubeGeo([a, a2, pIn, pOver, pOut, b], 0.0032, 40);
       }
     }
 

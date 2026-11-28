@@ -512,7 +512,7 @@ export function buildRoom() {
   const monTex = new THREE.CanvasTexture(monCanvas); monTex.colorSpace = THREE.SRGBColorSpace; monTex.anisotropy = 4;
   let monMeasured = null; let monPhase = 0;
   function drawMonitor(measured, t = 0) {
-    // A 병실 모니터와 같은 배치: 상단 환자 줄 + 큰 NIBP + 맥박 + 체온. 혈압 커프만 감겨 있으므로 SpO₂·맥파는 표시하지 않는다
+    // A 병실 모니터와 같은 배치: 상단 환자 줄 + 큰 NIBP + 맥박 + 체온. 혈압 커프 + 손가락 SpO₂ 센서가 연결되어 있다
     const c = monCanvas.getContext('2d'); const W = 640, H = 420; const F = 'sans-serif';
     c.fillStyle = '#050a0d'; c.fillRect(0, 0, W, H);
     c.fillStyle = '#0f1a20'; c.fillRect(0, 0, W, 40);
@@ -526,6 +526,11 @@ export function buildRoom() {
     c.fillStyle = `rgba(61,255,122,${dim})`; c.font = `bold 26px ${F}`; c.fillText('PR', 440, 90);
     c.fillStyle = '#8fa3ad'; c.font = `18px ${F}`; c.fillText('bpm', 486, 90);
     c.fillStyle = `rgba(61,255,122,${dim})`; c.font = `bold 92px ${F}`; c.fillText(v.hr, 440, 180);
+    // SpO₂: 환자 손가락 센서가 연결되어 있으므로 측정하면 수치와 맥파가 나온다
+    c.fillStyle = `rgba(111,211,255,${dim})`; c.font = `bold 26px ${F}`; c.fillText('SpO₂', 340, 330);
+    c.fillStyle = '#8fa3ad'; c.font = `18px ${F}`; c.fillText('%', 410, 330);
+    c.fillStyle = `rgba(111,211,255,${dim})`; c.font = `bold 72px ${F}`; c.fillText(measured ? '95' : '--', 340, 400);
+    if (measured) { c.strokeStyle = 'rgba(111,211,255,0.9)'; c.lineWidth = 3; c.beginPath(); for (let x = 450; x <= 620; x += 2) { const ph = ((x - 450) / 42 + t * 1.8) % 1; const y = 392 - 46 * (Math.exp(-(((ph - 0.22) / 0.1) ** 2)) + 0.35 * Math.exp(-(((ph - 0.55) / 0.12) ** 2))); if (x === 450) c.moveTo(x, y); else c.lineTo(x, y); } c.stroke(); }
     c.fillStyle = `rgba(255,209,102,${dim})`; c.font = `bold 24px ${F}`; c.fillText('TEMP', 22, 330);
     c.font = `bold 56px ${F}`; c.fillText(`${v.bt} ℃`, 22, 392);
     monTex.needsUpdate = true;
@@ -743,10 +748,10 @@ export function buildRoom() {
       // 단자(오른쪽 아래) + 코일선
       const jack = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.02, 14), mat(0xb9c0c3, { metalness: 0.7, roughness: 0.3 })); jack.rotation.x = Math.PI / 2; jack.position.set(0.15, -0.04, 0.026); ng.add(jack);
       const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-      const base = new THREE.CatmullRomCurve3([V3(-0.152, -0.07, 0.034), V3(-0.158, -0.16, 0.05), V3(-0.12, -0.31, 0.06), V3(-0.03, -0.40, 0.065), V3(0.07, -0.37, 0.06), V3(0.15, -0.24, 0.05), V3(0.152, -0.09, 0.04), V3(0.15, -0.045, 0.034)]);
-      const pts = []; const N = 700; const up = V3(0, 0, 1);
+      const base = new THREE.CatmullRomCurve3([V3(-0.152, -0.07, 0.034), V3(-0.158, -0.16, 0.08), V3(-0.14, -0.27, 0.15), V3(-0.12, -0.42, 0.16), V3(-0.03, -0.58, 0.165), V3(0.07, -0.53, 0.16), V3(0.15, -0.33, 0.15), V3(0.152, -0.2, 0.12), V3(0.152, -0.09, 0.06), V3(0.15, -0.045, 0.034)]);   // 길이 1.5배, 아래 조명 후드(앞면 z≈0.11)보다 앞으로 늘어져 가려지지 않는다
+      const pts = []; const N = 1050; const up = V3(0, 0, 1);
       for (let k = 0; k <= N; k++) { const t = k / N, c0 = base.getPoint(t), tg = base.getTangent(t).normalize(); const nrm = new THREE.Vector3().crossVectors(tg, up).normalize(); const bn = new THREE.Vector3().crossVectors(tg, nrm).normalize(); const a = k * 0.85; pts.push(c0.clone().addScaledVector(nrm, Math.cos(a) * 0.0095).addScaledVector(bn, Math.sin(a) * 0.0095)); }
-      ng.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 1400, 0.0026, 5), mat(0xf1f2f0, { roughness: 0.5 })));
+      ng.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 2100, 0.0032, 6), mat(0xf1f2f0, { roughness: 0.5 })));
     }
   }
 
