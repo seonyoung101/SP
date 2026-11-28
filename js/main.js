@@ -39,6 +39,7 @@ camera.position.set(0, 1.6, 0);
 scene.add(rig);
 
 const room = buildRoom();
+const _camPos = new THREE.Vector3();
 scene.add(room.group);
 const patient = buildPatient();
 scene.add(patient.group);
@@ -352,7 +353,7 @@ renderer.setAnimationLoop(() => {
     applyHover(results);
   }
 
-  room.update(dt);
+  room.update(dt, camera.getWorldPosition(_camPos));
   patient.update(dt, sc, { showHallucination });
   panels.all.forEach((p) => p.update());
   renderer.render(scene, camera);
