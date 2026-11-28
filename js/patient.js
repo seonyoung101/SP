@@ -57,6 +57,40 @@ function tubeGeo(points, radius, seg = 36) {
 function tube(points, radius, mat, seg) { return new THREE.Mesh(tubeGeo(points, radius, seg), mat); }
 
 // 이불: 다리 모양을 따라 주름·늘어짐이 있는 높이장 메쉬
+const IVP_TOP = 1.92, IVP_AX = -0.015, IVP_AZ = -0.02; // 폴대 꼭대기 높이, 기둥 축 위치
+function buildIVPole() {
+  const g = new THREE.Group(); g.name = 'ivPole'; g.position.set(IVP_AX, 0, IVP_AZ);
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xd8dee2, metalness: 0.35, roughness: 0.28 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x2a2f33, roughness: 0.55 });
+  const blue = new THREE.MeshStandardMaterial({ color: 0x23408a, roughness: 0.45 });
+  const gray = new THREE.MeshStandardMaterial({ color: 0x70767c, roughness: 0.6 });
+  const cyl = (r0, r1, h, m, y, seg = 40) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), m); o.position.y = y; g.add(o); return o; };
+  cyl(0.0135, 0.0135, 1.0, chrome, 0.12 + 0.5);                 // 아래 굵은 관 (0.12~1.12)
+  cyl(0.0105, 0.0105, IVP_TOP - 1.12, chrome, 1.12 + (IVP_TOP - 1.12) / 2); // 위 가는 관
+  cyl(0.0165, 0.0165, 0.04, dark, 1.12);                        // 슬라이드 고정 칼라
+  const kn = new THREE.Mesh(new THREE.SphereGeometry(0.016, 24, 16), blue); kn.position.set(-0.002, 1.12, -0.03); g.add(kn); // 고정 나사 손잡이
+  const st = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.03, 12), chrome); st.rotation.x = Math.PI / 2; st.position.set(0, 1.12, -0.018); g.add(st);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.0165, 24, 16), chrome); cap.position.y = IVP_TOP; g.add(cap);
+  // 걸이 4갈래: 위로 휘었다가 바깥으로 뻗고 끝이 아래로 말린다
+  const prong = [[0.012, 0.0], [0.04, 0.028], [0.08, 0.034], [0.105, 0.014], [0.108, -0.016], [0.094, -0.034]];
+  for (let k = 0; k < 4; k++) {
+    const pts = prong.map(([r, y]) => new THREE.Vector3(r, IVP_TOP - 0.004 + y, 0));
+    const t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 48, 0.0036, 12, false), chrome);
+    t.rotation.y = k * Math.PI / 2; g.add(t);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.0036, 10, 8), chrome); tip.position.set(0.094 * Math.cos(-k * Math.PI / 2), IVP_TOP - 0.038, 0.094 * Math.sin(-k * Math.PI / 2)); g.add(tip);
+  }
+  // 받침: 중앙 허브 + 5발 + 바퀴
+  cyl(0.05, 0.062, 0.05, gray, 0.065, 48);
+  cyl(0.026, 0.03, 0.1, dark, 0.14);
+  for (let k = 0; k < 5; k++) {
+    const leg = new THREE.Group(); leg.rotation.y = k * Math.PI * 2 / 5; g.add(leg);
+    const lb = new THREE.Mesh(new RoundedBoxGeometry(0.29, 0.032, 0.05, 4, 0.015), gray); lb.position.set(0.15, 0.06, 0); leg.add(lb);
+    const fk = new THREE.Mesh(new RoundedBoxGeometry(0.034, 0.03, 0.04, 3, 0.01), dark); fk.position.set(0.27, 0.052, 0); leg.add(fk);
+    const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.022, 32), dark); wh.rotation.x = Math.PI / 2; wh.position.set(0.27, 0.03, 0); leg.add(wh);
+  }
+  return g;
+}
+
 // 발쪽 담요: 두 발(발가락 포함)과 정강이를 덮는다. 좌표는 환자 모델(manGroup) 기준 — 발이 선 곳 z≈0.82~0.97, 발끝 높이 y≈0.10
 function buildFootBlanket(mat) {
   const X0 = 0.47, Z0 = 0.50, Z1 = 1.16, nx = 70, nz = 60;
@@ -515,39 +549,16 @@ export function buildPatient() {
       });
     }));
     // 수액 폴대 + 수액백(튜브 일체형) + 주입 펌프
-    tasks.push(Promise.all([loadGLB('pole2.glb'), loadGLB('bag2.glb'), loadGLB('pump.glb')]).then(([pg, bg, pu]) => {
-      pg.scene.traverse((o) => { if (o.isMesh) o.material.color.set(0xc9cfd4); });
-      pg.scene.position.y = 0.951; pole.add(pg.scene); poleHW.visible = false;
-      // 폴대 윗부분(수액 거는 갈고리 5갈래)이 어색하게 커서 3/5로 줄이고, 줄인 만큼 기둥을 14 cm 늘려 갈고리를 더 높게 둔다
-      {
-        let mesh = null; pg.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
-        let M = mesh.matrix.clone(); for (let o = mesh.parent; o && o !== pole; o = o.parent) { o.updateMatrix(); M.premultiply(o.matrix); }
-        const Mi = M.clone().invert(); const pos = mesh.geometry.attributes.position; const v = new THREE.Vector3();
-        const AX = -0.015, AZ = -0.02, Y0 = 1.72, K = 0.6, LIFT = 0.14;
-        for (let i = 0; i < pos.count; i++) {
-          v.fromBufferAttribute(pos, i).applyMatrix4(M);
-          if (v.y >= Y0) {
-            v.x = AX + (v.x - AX) * K; v.z = AZ + (v.z - AZ) * K; v.y = Y0 + (v.y - Y0) * K + LIFT;
-            // 가로로 뻗은 걸이 길이를 2/3로, 끝의 고리(갈고리)는 크기 1/3로 (굵기는 유지)
-            const dx = v.x - AX, dz = v.z - AZ, r = Math.hypot(dx, dz);
-            const RH = 0.215, RA = 0.04, YA = 1.875; // 고리 시작 반경 / 허브 반경 / 가로대 높이
-            let r2 = r;
-            if (r > RA) r2 = r <= RH ? RA + (r - RA) * (2 / 3) : RA + (RH - RA) * (2 / 3) + (r - RH) / 3;
-            if (r > 1e-6) { v.x = AX + dx * r2 / r; v.z = AZ + dz * r2 / r; }
-            if (r > RH - 0.01 && v.y < YA) v.y = YA - (YA - v.y) / 3;
-          }
-          else if (v.y > 1.0) v.y += LIFT * (v.y - 1.0) / (Y0 - 1.0);
-          v.applyMatrix4(Mi); pos.setXYZ(i, v.x, v.y, v.z);
-        }
-        pos.needsUpdate = true; mesh.geometry.computeBoundingSphere(); mesh.geometry.computeBoundingBox();
-      }
+    tasks.push(Promise.all([Promise.resolve(null), loadGLB('bag2.glb'), loadGLB('pump.glb')]).then(([pg, bg, pu]) => {
+      // 수액 폴대: 실물처럼 가는 크롬 기둥 + 끝이 말린 4갈래 걸이 + 슬라이드 고정 칼라/나사 + 회색 5발 받침(바퀴). 전부 매끈한 곡면
+      pole.add(buildIVPole()); poleHW.visible = false;
       glbBags = true;
       const plasticTube = std(0xe9f3f7, { transparent: true, opacity: 0.8, roughness: 0.25 });
       // 수액백: 폴대 갈고리에 걸고, 백에 붙은 줄 끝(루어)에서 펌프 입구까지 짧게 이어 준다
-      const hookY = 1.72 + (1.80 - 1.72) * 0.6 + 0.14;   // 줄어든 갈고리 높이
+      const hookY = IVP_TOP - 0.015;   // 걸이 갈고리 높이
       const sP = 0.16; const pcx = 0.30 * sP; const pcy = 1.20; // 펌프: 크기 2/3, 화면 높이가 앉은 환자 어깨(약 1.27 m) 정도 // 펌프 크기·위치 (모델 클램프가 -x쪽)
       const pumpIn = new THREE.Vector3(pcx + 0.23 * sP, pcy + 0.92 * sP, -0.01);
-      [[0.095, 0.277]].forEach(([x, sc], i) => {
+      [[IVP_AX + 0.105, 0.277]].forEach(([x, sc], i) => {
         const b = bg.scene.clone(true); b.scale.setScalar(sc);
         const y = hookY - 0.93 * sc; b.position.set(x, y, 0); pole.add(b);
         const luerY = y - 0.93 * sc;
@@ -580,6 +591,7 @@ export function buildPatient() {
         const a = idx[i], b = idx[i + 1], c = idx[i + 2];
         const cx = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3; const cy = (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3;
         const inBody = cx < 0.062 && cy > -0.262 && cy < 0.33;
+        if (!inBody && cx > 0.10 && cy > -0.3) continue; // 자체 유입관 루프 제거
         (inBody ? bodyI : restI).push(a, b, c);
       }
       const part = (list, mat) => {
@@ -600,13 +612,11 @@ export function buildPatient() {
       const grp = new THREE.Group(); grp.position.set(0.5, 0.316, 0.5); grp.scale.setScalar(S); grp.add(inner); bed.add(grp);
       bagGroup.visible = false;
       ubag = { urine: urine2, floor: -0.215, h: (lv) => 0.04 + ((lv * 1.6) / BH) * 0.42 };
-      // Foley: 유입관 끝(모델 좌표 (0.169, -0.292, 0))까지 위에서 내려와 연결
-      const end = [grp.position.x + S * (0.169 - C[0]), grp.position.y + S * (-0.292 - C[1]), grp.position.z];
-      const tail = [[0.38, 0.84, -0.12], [0.52, 0.66, 0.1], [end[0] - 0.05, end[1] + 0.3, end[2] - 0.2], [end[0] - 0.015, end[1] + 0.1, end[2] - 0.06], end];
+      // Foley: 소변백의 자체 유입관(중간 연결부가 생기던 부분)을 없애고, 한 줄로 백 윗면 유입구까지 곧바로 이어 준다
+      const end = [grp.position.x + S * (0.075 - C[0]), grp.position.y + S * (0.45 - C[1]), grp.position.z];
+      const tail = [[0.38, 0.84, -0.12], [0.55, 0.72, 0.08], [end[0] + 0.03, end[1] + 0.12, end[2] - 0.14], [end[0] + 0.02, end[1] + 0.05, end[2] - 0.03], end];
       foleyOk.geometry.dispose(); foleyOk.geometry = tubeGeo(foleyPts(tail), 0.0055, 40);
       foleyKink.geometry.dispose(); foleyKink.geometry = tubeGeo(foleyKinkPts(tail), 0.0055, 40);
-      const joint = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.026, 12), std(0xf4f6f7, { roughness: 0.5 }));
-      joint.position.set(end[0], end[1] + 0.01, end[2]); bed.add(joint);
     }));
     // 환자 (남편 모델)
     tasks.push(loadMan(new URL('man.glb', ASSET_URL).href, { gown: qs.get('clothes') !== '1' }).then((m) => {
