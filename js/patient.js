@@ -104,20 +104,20 @@ function buildFootBlanket(mat) {
   // 다리 위 담요 윗선(허리 쪽에서 발끝까지, 발끝에서 아래로 늘어진다) — 얇은 천이 다리 윤곽에 붙도록 이전보다 낮게
   const prof = [[-0.08, 0.135], [-0.02, 0.165], [0.04, 0.172], [0.12, 0.158], [0.30, 0.135], [0.45, 0.120], [0.60, 0.084], [0.72, 0.064], [0.82, 0.088], [0.88, 0.140], [0.93, 0.158], [0.985, 0.166], [1.03, 0.152], [1.09, 0.115], [1.15, 0.03], [1.22, base - 0.03]];
   const T = (z) => { for (let i = 1; i < prof.length; i++) if (z <= prof[i][0]) { const [z0, y0] = prof[i - 1], [z1, y1] = prof[i]; return y0 + (y1 - y0) * smooth(z0, z1, z); } return base - 0.03; };
-  const LEG = 0.10;                                      // 다리 중심선 x
+  const LEG = 0.15;                                      // 두 다리를 합친 덩어리 반폭 x
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i) + (Z0 + Z1) / 2, u = Math.abs(x);
     const top = T(z);
     let h;
     const nearFoot = smooth(0.6, 0.85, z);                                   // 발 쪽은 발이 천을 밀어 올리므로 처짐·경사를 줄인다
-    if (u < LEG) h = top - 0.05 * (1 - nearFoot) * ((LEG - u) / LEG) ** 2;                    // 두 다리 사이: 천이 살짝 처진다
+    if (u < LEG) h = top + 0.004 * Math.sin(z * 11 + u * 20);                                  // 두 다리를 한 덩어리로 덮는다(사이 골 없음)
     else {
       const d = u - LEG;                                                       // 다리 바깥: 천이 흘러내려 매트리스에 닿는다
       const floorY = Math.min(top, base + 0.022);
-      h = top - (top - floorY) * smooth(0.0, 0.33 + 0.27 * nearFoot, d);
+      h = top - (top - floorY) * smooth(0.0, 0.26 + 0.12 * nearFoot, d) ** 1.15;
       // 흘러내리는 면의 큰 주름 + 잔주름 (아래로 갈수록 뚜렷)
       const sl = smooth(0.03, 0.14, d) * (1 - 0.6 * smooth(0.3, 0.4, d));
-      h += (0.0085 * Math.sin(z * 15 + u * 34) + 0.005 * Math.sin(z * 37 - u * 23) + 0.004 * Math.sin(z * 9 + u * 60)) * sl;
+      h += (0.007 * Math.sin(z * 11 + u * 26) + 0.003 * Math.sin(z * 29 - u * 19) + 0.004 * Math.sin(z * 7 + u * 44)) * sl;
     }
     h += 0.035 * Math.exp(-(((u - 0.13) / 0.12) ** 2)) * Math.exp(-(((z - 0.95) / 0.16) ** 2));   // 발끝이 천 밖으로 비치지 않게 발 부분을 살짝 더 올린다
     h += 0.01 * Math.exp(-(((z - 0.04) / 0.035) ** 2)) * (1 - smooth(0.28, 0.42, u));   // 접어 올린 허리 가장자리 단
@@ -723,7 +723,7 @@ export function buildPatient() {
       const cuffBody = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.064, 0.15, 24, 1, true), cuffM); cuffBody.rotation.z = Math.PI / 2; cuffBody.material.side = THREE.DoubleSide; cuffObj.add(cuffBody);
       const cuffEdge = new THREE.Mesh(new THREE.CylinderGeometry(0.0695, 0.0695, 0.012, 24, 1, true), std(0x1d4a68, { roughness: 0.8, side: THREE.DoubleSide })); cuffEdge.rotation.z = Math.PI / 2; cuffEdge.position.x = 0.07; cuffObj.add(cuffEdge);
       const velcro = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.002, 0.05), std(0xd8dde0, { roughness: 1 })); velcro.position.set(0, 0.07, 0); cuffObj.add(velcro);
-      const cuffPort = new THREE.Object3D(); cuffPort.position.set(-0.03, 0.0, 0.068); cuffObj.add(cuffPort); cuffHoseSrc = cuffPort;
+      const cuffPort = new THREE.Object3D(); cuffPort.position.set(0.07, 0.0, 0.068); cuffObj.add(cuffPort); cuffHoseSrc = cuffPort;
       cuffObj.position.set(0.17, -0.045, -0.012); cuffObj.rotation.z = -0.26; m.bones.lShoulder.add(cuffObj);
       cuffHose = new THREE.Mesh(tubeGeo([[0, 0, 0], [0.1, 0, 0], [0.2, 0, 0]], 0.006), std(0x2b2f33, { roughness: 0.6 })); root.add(cuffHose);
       const put = (o, x, y, z) => { o.position.set(x, y, z); site.add(o); };
