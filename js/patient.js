@@ -548,19 +548,34 @@ export function buildPatient() {
     tasks.push(loadGLB('sanitizer_bed.glb').then((gl) => {
       root.updateMatrixWorld(true);
       const g = new THREE.Group(); g.name = 'bedSanitizer';
-      const KS = 1 / 3;                     // 크기 1/3 (병 높이 0.30 m → 0.10 m)
-      const FACE_Z = -0.215, TOP_Y = 1.02;  // 풋보드 바깥면 z, 풋보드 윗선 y (월드)
+      const KS = 0.5;                       // 크기: 병 높이 약 0.15 m (이전 1/3 크기의 1.5배)
+      const FACE_Z = -0.215, TOP_Y = 1.02;  // 풋보드 바깥면 z(이 면보다 안쪽으로 조금 파고들게 붙인다), 풋보드 윗선 y (월드)
       g.scale.setScalar(KS);
-      g.position.copy(bed.worldToLocal(new THREE.Vector3(0.38, TOP_Y - 0.222 * KS, FACE_Z + 0.046 * KS))); // 펌프 머리 윗끝 = 풋보드 윗선, 고정판 뒷면 = 풋보드 면
+      const sc = gl.scene, box = new THREE.Box3().setFromObject(sc), k = 0.30 / (box.max.y - box.min.y), c = box.getCenter(new THREE.Vector3());
+      // 펌프 머리(노즐 포함)를 위로 들어 올려 '펌핑 전' 상태로: 목(기둥)이 길게 드러나고 머리는 높이 떠 있다
+      const HEAD_Y0 = 0.77, HEAD_Y1 = 0.855, DY = 0.17;
+      sc.traverse((o) => {
+        if (!o.isMesh) return;
+        o.geometry = o.geometry.clone();
+        const P = o.geometry.attributes.position;
+        for (let i = 0; i < P.count; i++) {
+          const y = P.getY(i);
+          if (y >= HEAD_Y1) P.setY(i, y + DY);
+          else if (y > HEAD_Y0) P.setY(i, HEAD_Y0 + (y - HEAD_Y0) * (HEAD_Y1 + DY - HEAD_Y0) / (HEAD_Y1 - HEAD_Y0));
+        }
+        P.needsUpdate = true; o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere();
+      });
+      const topG = 0.222 + DY * k;           // 머리 윗끝 높이(g 좌표)
+      const BR = 0.051, PT = 0.006;          // 병 몸통 반지름, 고정판 두께(g 좌표)
+      g.position.copy(bed.worldToLocal(new THREE.Vector3(0.40, TOP_Y - topG * KS, FACE_Z + (BR + PT + 0.001) * KS))); // 머리 윗끝 = 풋보드 윗선, 고정판 뒷면 = 풋보드 면
       const steel = new THREE.MeshStandardMaterial({ color: 0x9aa4aa, metalness: 0.55, roughness: 0.35 });
       const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
-      add(new THREE.BoxGeometry(0.12, 0.09, 0.006), steel, 0, 0.02, -0.043);                                    // 풋보드에 대는 고정판
-      for (const sx of [-0.045, 0.045]) add(new THREE.CylinderGeometry(0.0035, 0.0035, 0.012, 8), new THREE.MeshStandardMaterial({ color: 0x4f5a60 }), sx, 0.045, -0.047).rotation.x = Math.PI / 2;
-      add(new THREE.TorusGeometry(0.039, 0.004, 8, 28), steel, 0, 0.012, 0).rotation.x = Math.PI / 2;           // 병을 잡는 링
-      add(new THREE.BoxGeometry(0.014, 0.006, 0.034), steel, 0, 0.012, -0.028);                                 // 링-고정판 연결대
-      add(new THREE.CylinderGeometry(0.039, 0.039, 0.004, 24), steel, 0, -0.08, 0);                             // 병 받침
-      for (const sa of [-0.04, 0.04]) add(new THREE.CylinderGeometry(0.0025, 0.0025, 0.093, 6), steel, sa * 0.9, -0.034, 0);
-      const sc = gl.scene, box = new THREE.Box3().setFromObject(sc), k = 0.30 / (box.max.y - box.min.y), c = box.getCenter(new THREE.Vector3());
+      add(new THREE.BoxGeometry(0.13, 0.13, PT + 0.004), steel, 0, -0.012, -(BR + PT / 2 + 0.001 + 0.002)); // 풋보드에 대는 고정판(병 뒷면에 밀착)
+      for (const sx of [-0.05, 0.05]) add(new THREE.CylinderGeometry(0.0035, 0.0035, 0.012, 8), new THREE.MeshStandardMaterial({ color: 0x4f5a60 }), sx, 0.03, -(BR + PT + 0.004)).rotation.x = Math.PI / 2;
+      add(new THREE.TorusGeometry(BR + 0.003, 0.004, 8, 28), steel, 0, 0.012, 0).rotation.x = Math.PI / 2;      // 병을 잡는 링(몸통 바깥)
+      add(new THREE.BoxGeometry(0.02, 0.008, 0.006), steel, 0, 0.012, -(BR + 0.003));                          // 링-고정판 연결대
+      add(new THREE.CylinderGeometry(BR + 0.003, BR + 0.003, 0.004, 24), steel, 0, -0.08, 0);                  // 병 받침
+      for (const sa of [-1, 1]) add(new THREE.CylinderGeometry(0.0025, 0.0025, 0.093, 6), steel, sa * (BR + 0.003), -0.034, 0);
       sc.scale.setScalar(k); sc.position.set(-c.x * k, -box.min.y * k - 0.078, -c.z * k);   // 바닥 가운데가 원점
       const mdl = new THREE.Group(); mdl.add(sc); g.add(mdl);
       bed.add(g);
@@ -657,6 +672,8 @@ export function buildPatient() {
         const cx = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3; const cy = (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3;
         const inBody = cx < 0.062 && cy > -0.262 && cy < 0.33;
         if (!inBody && cx > 0.10 && cy > -0.3) continue; // 자체 유입관 루프 제거
+        if (!inBody && cx > -0.03 && cy > 0.28 && cy < 0.5) continue; // 윗면 유입구 쪽 꺾인 관 토막 제거(걸이는 x<-0.04라 유지)
+        if (!inBody && cx > 0.058 && cy > -0.27 && cy <= 0.28) continue; // 몸통 옆면을 따라 내려오던 유입관 제거
         (inBody ? bodyI : restI).push(a, b, c);
       }
       const part = (list, mat) => {
@@ -678,8 +695,8 @@ export function buildPatient() {
       bagGroup.visible = false;
       ubag = { urine: urine2, floor: -0.215, h: (lv) => 0.04 + ((lv * 1.6) / BH) * 0.42 };
       // Foley: 소변백의 자체 유입관(중간 연결부가 생기던 부분)을 없애고, 한 줄로 백 윗면 유입구까지 곧바로 이어 준다
-      const end = [grp.position.x + S * (0.075 - C[0]), grp.position.y + S * (0.45 - C[1]), grp.position.z];
-      const tail = [[0.38, 0.84, -0.12], [0.55, 0.72, 0.08], [end[0] + 0.03, end[1] + 0.12, end[2] - 0.14], [end[0] + 0.02, end[1] + 0.05, end[2] - 0.03], end];
+      const end = [grp.position.x + S * (0.03 - C[0]), grp.position.y + S * (0.336 - C[1]), grp.position.z];
+      const tail = [[0.38, 0.84, -0.12], [0.55, 0.72, 0.08], [end[0] + 0.03, end[1] + 0.14, end[2] - 0.12], [end[0] + 0.006, end[1] + 0.07, end[2] - 0.012], [end[0] + 0.001, end[1] + 0.03, end[2] - 0.002], end];
       foleyOk.geometry.dispose(); foleyOk.geometry = tubeGeo(foleyPts(tail), 0.0055, 40);
       foleyKink.geometry.dispose(); foleyKink.geometry = tubeGeo(foleyKinkPts(tail), 0.0055, 40);
     }));
