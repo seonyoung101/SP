@@ -160,6 +160,25 @@ export function buildSkinnedMan(gltfScene) {
   mesh.frustumCulled = false;
   mesh.add(bones.pelvis);
   mesh.updateMatrixWorld(true);
+  // 발가락: 발끝 앞쪽에 발가락 5개(+발톱)를 얹는다. 무릎 뼈에 붙어 다리 자세를 그대로 따라간다
+  {
+    const toeM = new THREE.MeshStandardMaterial({ color: 0xcfa08c, roughness: 0.75 });
+    const nailM = new THREE.MeshStandardMaterial({ color: 0xe9cabd, roughness: 0.35 });
+    const sphere = new THREE.SphereGeometry(1, 14, 10);
+    // 안쪽(엄지)에서 바깥(새끼)로: [x 오프셋(발 중심 기준, 안쪽 +), z, 반지름]
+    const TOES = [[0.036, 0.112, 0.0165], [0.019, 0.117, 0.0115], [0.003, 0.109, 0.0108], [-0.012, 0.099, 0.0098], [-0.026, 0.086, 0.0085]];
+    for (const [side, knee] of [[-1, 'rKnee'], [1, 'lKnee']]) {
+      const g = new THREE.Group(); g.name = 'toes_' + side;
+      for (const [dx, z, r] of TOES) {
+        const x = side * 0.2215 - side * dx;               // 발 중심 x, 안쪽 = 몸 중심선 쪽
+        const y = -0.944 + r * 1.35;
+        const t = new THREE.Mesh(sphere, toeM); t.scale.set(r, r * 0.9, r * 1.35); t.position.set(x, y, z); g.add(t);
+        const n = new THREE.Mesh(sphere, nailM); n.scale.set(r * 0.62, r * 0.14, r * 0.6); n.position.set(x, y + r * 0.78, z + r * 0.45); n.rotation.x = -0.25; g.add(n);
+      }
+      g.position.set(-J[knee][0], -J[knee][1], -J[knee][2]);   // 모델 좌표 → 무릎 뼈 로컬
+      bones[knee].add(g);
+    }
+  }
   const skeleton = new THREE.Skeleton(list);
   mesh.bind(skeleton, new THREE.Matrix4());
   return { mesh, bones, skeleton };
