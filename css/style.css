@@ -48,3 +48,17 @@ body.demo canvas { cursor: default; }
 #d-end li b { font-size: clamp(16px, 1.7vw, 23px); color: #ffd38a; }
 #d-end li span { font-size: clamp(13px, 1.3vw, 18px); line-height: 1.5; color: #d8e6ff; }
 body.demo #VRButton{left:auto!important;right:16px;transform:none!important;bottom:16px!important;opacity:.55}
+
+/* 발표용 진행 막대 + 챕터 전환 자막 */
+#d-chap { position: absolute; left: 0; right: 0; bottom: 0; height: 28px; display: flex; gap: 3px; padding: 0 6px 4px; background: linear-gradient(transparent, rgba(2,6,14,.7)); }
+#d-chap .seg { position: relative; flex: 1; border-radius: 5px; background: rgba(255,255,255,.14); overflow: hidden; align-self: flex-end; height: 20px; }
+#d-chap .seg i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #2f7fd6, #4fa3ff); }
+#d-chap .seg span { position: relative; display: block; padding: 0 8px; line-height: 20px; font-size: clamp(10px, .95vw, 13px); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+#d-chap .seg small { opacity: .75; font-weight: 500; margin-left: 4px; }
+#d-chap .mark { position: absolute; bottom: 24px; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: rgba(255,255,255,.35); border: 1px solid rgba(255,255,255,.6); }
+#d-chap .mark.on { background: #ffb347; border-color: #fff; }
+#d-clock { position: absolute; right: 24px; top: 16px; padding: 3px 10px; border-radius: 8px; background: rgba(6,14,28,.7); font: 600 14px/1.4 monospace; }
+#d-chtoast { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); padding: 16px 40px; border-radius: 18px; background: rgba(6,14,28,.78); border: 1px solid #2f7fd6; text-align: center; }
+#d-chtoast small { display: block; color: #ffb347; font-weight: 700; font-size: clamp(14px, 1.5vw, 20px); }
+#d-chtoast b { font-size: clamp(26px, 3.4vw, 48px); }
+#d-chtoast.in { animation: dcue .4s ease-out; }

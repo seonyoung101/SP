@@ -37,15 +37,15 @@ const CUE = {
 // 시연 대본. t = 시나리오 경과 초(앞으로 빨리 감기), act = 학습자 수행, cam = 카메라, cue = 설명 카드
 const SCRIPT = [
   // ---- 환경·장비 안내 (시연 시작 전) ----
-  { env: true, cam: 'wide', camDur: 0, hold: 2.5, cue: { kind: CUE.env, title: '시연 환경', text: '야간(02:00) 병실 · 감염내과 입원 첫날 · 보호자 귀가 · 간호사 단독 근무', secs: 5 } },
-  { env: true, cam: 'pump', hold: 3.5, cue: { kind: CUE.env, title: '수액 펌프·폴대', text: 'NS 40 mL/hr + ceftriaxone 2 g. 우측 손등·전완 말초정맥 — 환자가 스스로 제거해 출혈 중', secs: 6 } },
-  { env: true, cam: 'foley', hold: 3.5, cue: { kind: CUE.env, title: 'Foley 카테터·소변주머니', text: '바지 허리에서 나온 소변줄이 꺾여 소변이 나오지 않는 상태 (요폐 → 통증·불안의 원인)', secs: 6 } },
+  { env: true, short: true, cam: 'wide', camDur: 0, hold: 2.5, cue: { kind: CUE.env, title: '시연 환경', text: '야간(02:00) 병실 · 감염내과 입원 첫날 · 보호자 귀가 · 간호사 단독 근무', secs: 5 } },
+  { env: true, short: true, cam: 'pump', hold: 3.5, cue: { kind: CUE.env, title: '수액 펌프·폴대', text: 'NS 40 mL/hr + ceftriaxone 2 g. 우측 손등·전완 말초정맥 — 환자가 스스로 제거해 출혈 중', secs: 6 } },
+  { env: true, short: true, cam: 'foley', hold: 3.5, cue: { kind: CUE.env, title: 'Foley 카테터·소변주머니', text: '바지 허리에서 나온 소변줄이 꺾여 소변이 나오지 않는 상태 (요폐 → 통증·불안의 원인)', secs: 6 } },
   { env: true, cam: 'wall', hold: 3, cue: { kind: CUE.env, title: '벽 패널 — 호출벨·산소·흡인', text: '콘센트·조명 스위치·NURSE CALL·산소(O₂)·흡인(SUCTION). 환자 상태가 악화되면 가장 먼저 쓰는 위치', secs: 6 } },
-  { env: true, cam: 'monitor', hold: 3, cue: { kind: CUE.env, title: '활력징후 모니터', text: '환자 왼쪽 머리 쪽, 혈압 커프는 왼쪽 위팔에, SpO₂ 센서는 왼쪽 손가락에 연결되어 있다(오른팔은 정맥주사 부위). 측정 전에는 수치가 비어 있고, 학습자가 활력징후를 측정하면 값이 표시된다', secs: 6 } },
+  { env: true, short: true, cam: 'monitor', hold: 3, cue: { kind: CUE.env, title: '활력징후 모니터', text: '환자 왼쪽 머리 쪽, 혈압 커프는 왼쪽 위팔에, SpO₂ 센서는 왼쪽 손가락에 연결되어 있다(오른팔은 정맥주사 부위). 측정 전에는 수치가 비어 있고, 학습자가 활력징후를 측정하면 값이 표시된다', secs: 6 } },
   { env: true, cam: 'tv', hold: 2.5, cue: { kind: CUE.env, title: '천장 TV', text: '환자 정면(발치 쪽)에 매달린 TV. 야간이라 대기 화면 — 환경 단서(소리·빛)로 쓸 수 있다', secs: 5 } },
   { env: true, cam: 'sofa', hold: 2.5, cue: { kind: CUE.env, title: '창문·보호자 소파·수납장', text: '환자 오른쪽 벽의 큰 창(지브라 블라인드)과 보호자 소파, 머리 쪽 수납장. 보호자는 귀가한 상태 — 야간에는 간호사 단독 근무', secs: 5 } },
   { env: true, cam: 'sink', hold: 3, cue: { kind: CUE.env, title: '손 위생 코너', text: '문 오른쪽의 세면대·손소독제·페이퍼타월. 시연 첫 행동(손 위생)이 여기서 이루어진다', secs: 6 } },
-  { env: true, cam: 'face', hold: 3, cue: { kind: CUE.env, title: '환자 — 김두두 (80세 남, SP)', text: '입원 시 지남력 정상 → 급성 변화. 좌측 경도 편마비(10년 전 뇌경색), 고혈압', secs: 6 } },
+  { env: true, short: true, cam: 'face', hold: 3, cue: { kind: CUE.env, title: '환자 — 김두두 (80세 남, SP)', text: '입원 시 지남력 정상 → 급성 변화. 좌측 경도 편마비(10년 전 뇌경색), 고혈압', secs: 6 } },
 
   // ---- 0~3분: 발견·안전 확보 ----
   { t: 0, start: true, cam: 'wide', camDur: 0.1, hold: 1, cue: { kind: CUE.say, title: '① 최초 단서', text: 'SP가 소리를 지르며 학습자를 호출 — 학습자가 병실로 가서 안전부터 확보하는지 관찰', secs: 7 } },
@@ -84,6 +84,16 @@ const SCRIPT = [
   { t: 596, act: 'reassess', cam: 'side', camDur: 3, hold: 2.5, cue: { kind: CUE.end, title: '종료 신호', text: '중재가 충분하면 SP가 “그래.. 좀 누워있을 게.” (정서 강도 3) — 미흡하면 일어나 집에 가려는 반응으로 마무리', secs: 9 } },
 ];
 
+// 발표용 챕터(시나리오 경과 초 기준) — 하단 진행 막대와 챕터 전환 자막에 쓴다
+const CHAPTERS = [
+  { from: 0, to: 180, name: '① 발견·안전 확보', range: '0~3분' },
+  { from: 180, to: 420, name: '② 사정·섬망 선별', range: '3~7분' },
+  { from: 420, to: 540, name: '③ 비약물적 중재', range: '7~9분' },
+  { from: 540, to: 600, name: '④ 보고·재평가', range: '9~10분' },
+];
+// 보고서 'cue 표'의 가장 이른 제공 시점(초) — 진행 막대에 점으로 표시
+const CUE_MARKS = [[120, '지혈'], [180, '환시'], [300, 'Foley'], [360, '지남력'], [420, '3분 알림'], [480, '당직의 전화']];
+
 const WHY_SP = [
   ['의사소통·정서가 핵심', '섬망 환자에게는 어조·눈높이·감정 인정 같은 관계 기술이 학습목표입니다. 이는 스크립트가 아니라 사람의 반응으로만 학습됩니다.'],
   ['학습자 말에 실시간 반응', '같은 수행도 말투에 따라 반응이 달라집니다. SP는 학습자의 즉흥 발화에 맞춰 정서 강도를 7 → 3으로 조절합니다 (버튼을 고르는 시뮬레이션은 불가).'],
@@ -94,8 +104,14 @@ const WHY_SP = [
 
 export function createDemo(ctx) {
   const { sc, app, patient, speakAsync, beep, setView, rig, camera } = ctx;
-  const speedMul = Math.max(0.2, parseFloat(new URLSearchParams(location.search).get('speed') || '1'));
   const qs = new URLSearchParams(location.search);
+  const baseSpeed = Math.max(0.2, parseFloat(qs.get('speed') || '1'));
+  let speedMul = baseSpeed;
+  // cut=short(기본): 발표용 압축본 — 환경 안내 5곳만, 시연 본편은 1.35배속. cut=full: 전체본(환경 9곳, 1배속)
+  const cut = qs.get('cut') === 'full' ? 'full' : 'short';
+  const SHORT_FACTOR = 1.5;
+  const showClock = qs.get('clock') === '1';
+  let vt = 0; let vtRun = false; let lastChap = -1; let lastNowMs = performance.now();
   const showEnv = qs.get('env') !== '0';
 
   // ---------------- DOM ----------------
@@ -104,6 +120,9 @@ export function createDemo(ctx) {
     <div id="d-title"><b>섬망 SP 시뮬레이션 · 시연 영상</b><span id="d-phase"></span></div>
     <div id="d-emo" hidden><span>SP 정서 강도</span><div class="bar"><i></i></div><b id="d-emo-n">7</b></div>
     <div id="d-cue" hidden><small id="d-cue-kind"></small><b id="d-cue-title"></b><span id="d-cue-text"></span></div>
+    <div id="d-chap" hidden>${CHAPTERS.map((c) => `<div class="seg" style="flex:${c.to - c.from}"><i></i><span>${c.name} <small>${c.range}</small></span></div>`).join('')}${CUE_MARKS.map(([t, n]) => `<em class="mark" data-t="${t}" style="left:${(t / 600) * 100}%" title="${n}"></em>`).join('')}</div>
+    <div id="d-clock" hidden></div>
+    <div id="d-chtoast" hidden><small></small><b></b></div>
     <div id="d-sub" hidden><span id="d-who"></span><span id="d-tag" hidden></span><p id="d-text"></p></div>
     <div id="d-start">
       <div class="card">
@@ -125,7 +144,7 @@ export function createDemo(ctx) {
     </div>`;
   document.body.appendChild(root);
   const $ = (id) => root.querySelector('#' + id);
-  const el = { phase: $('d-phase'), emo: $('d-emo'), emoBar: $('d-emo').querySelector('i'), emoN: $('d-emo-n'), cue: $('d-cue'), cueKind: $('d-cue-kind'), cueTitle: $('d-cue-title'), cueText: $('d-cue-text'), sub: $('d-sub'), who: $('d-who'), tag: $('d-tag'), text: $('d-text'), start: $('d-start'), go: $('d-go'), end: $('d-end') };
+  const el = { phase: $('d-phase'), emo: $('d-emo'), emoBar: $('d-emo').querySelector('i'), emoN: $('d-emo-n'), cue: $('d-cue'), cueKind: $('d-cue-kind'), cueTitle: $('d-cue-title'), cueText: $('d-cue-text'), sub: $('d-sub'), who: $('d-who'), tag: $('d-tag'), text: $('d-text'), chap: $('d-chap'), clock: $('d-clock'), chToast: $('d-chtoast'), start: $('d-start'), go: $('d-go'), end: $('d-end') };
 
   // ---------------- 재생 제어 ----------------
   let paused = false; let aborted = false;
@@ -139,7 +158,7 @@ export function createDemo(ctx) {
   });
 
   // ---------------- 자막 큐 ----------------
-  const queue = []; let showing = false; let cueTimer = 0;
+  const queue = []; let showing = false; let cueTimer = 0; let chTimer = 0;
   function enqueue(entry) { queue.push(entry); if (!showing) drain(); }
   async function drain() {
     showing = true;
@@ -196,6 +215,22 @@ export function createDemo(ctx) {
     }
     // 아주 작은 흔들림 (핸드헬드 느낌 없이 정지 화면이 죽어 보이지 않게)
     apply();
+    const nowMs = performance.now(); if (vtRun && !paused) vt += (nowMs - lastNowMs) / 1000; lastNowMs = nowMs;   // 프레임이 느려도 실제 시간으로 센다
+    if (showClock) { el.clock.hidden = !vtRun; el.clock.textContent = `영상 ${Math.floor(vt / 60)}:${String(Math.floor(vt % 60)).padStart(2, '0')}`; }
+    if (sc.started) {
+      el.chap.hidden = false;
+      const segs = el.chap.querySelectorAll('.seg');
+      CHAPTERS.forEach((c, i) => { segs[i].firstElementChild.style.width = `${Math.max(0, Math.min(1, (sc.t - c.from) / (c.to - c.from))) * 100}%`; });
+      el.chap.querySelectorAll('.mark').forEach((m) => m.classList.toggle('on', sc.t >= +m.dataset.t));
+      const ci = CHAPTERS.findIndex((c) => sc.t >= c.from && sc.t < c.to);
+      if (ci >= 0 && ci !== lastChap) {
+        lastChap = ci; const c = CHAPTERS[ci];
+        el.chToast.firstElementChild.textContent = c.range; el.chToast.lastElementChild.textContent = c.name;
+        el.chToast.hidden = false; el.chToast.classList.remove('in'); void el.chToast.offsetWidth; el.chToast.classList.add('in');
+        clearTimeout(chTimer); chTimer = setTimeout(() => { el.chToast.hidden = true; }, 2600 / speedMul);
+        console.info(`[chapter] ${c.name} · 영상 ${Math.floor(vt / 60)}:${String(Math.floor(vt % 60)).padStart(2, '0')}`);
+      }
+    }
     // 상단 표시
     if (sc.started) {
       el.phase.textContent = `${Math.floor(sc.t / 60)}분 경과 · ${sc.phase.label}`;
@@ -226,7 +261,8 @@ export function createDemo(ctx) {
     aborted = false;
     for (const st of SCRIPT) {
       if (aborted) return;
-      if (st.env && !showEnv) continue;
+      if (st.env && (!showEnv || (cut === 'short' && !st.short))) continue;
+      if (!st.env && cut === 'short') speedMul = baseSpeed * SHORT_FACTOR;
       if (st.t != null && sc.started) fastForward(st.t);
       const slow = st.env ? 2 : 1; // 처음 환경·장비 설명 구간은 0.5배속(체류·카메라 이동·카드 표시 시간을 2배로)
       if (st.cam) go(st.cam, (st.camDur ?? 3) * slow);
@@ -240,12 +276,13 @@ export function createDemo(ctx) {
     // 마무리: 정리 카드
     el.cue.hidden = true; el.sub.hidden = true;
     await sleep(1.5);
-    el.end.hidden = false;
+    el.end.hidden = false; vtRun = false;
+    console.info(`[end] 영상 길이 ${Math.floor(vt / 60)}:${String(Math.floor(vt % 60)).padStart(2, '0')} (cut=${cut})`);
   }
 
   function begin() {
     el.start.hidden = true; el.end.hidden = true;
-    queue.length = 0; showing = false;
+    queue.length = 0; showing = false; vt = 0; vtRun = true; lastChap = -1;
     go('wide', 0);
     run();
   }
@@ -258,6 +295,6 @@ export function createDemo(ctx) {
   go('wide', 0);
   return {
     update, enqueue,
-    ready() { el.go.disabled = false; el.go.textContent = '▶ 시연 시작'; },
+    ready() { el.go.disabled = false; el.go.textContent = '▶ 시연 시작'; if (qs.get('autostart') === '1') begin(); },
   };
 }
