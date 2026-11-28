@@ -597,7 +597,7 @@ export function buildPatient() {
         const m = new THREE.Mesh(geo, railM); holder.add(m); return { x0, x1 };
       };
       plate(-0.52, 0.05, -0.12, 0.345, [0.09, 0.30, 0.40, 0.12]);   // 머리 쪽(크고 높은 판, 큰 손잡이 구멍)
-      const ft = plate(0.13, 0.63, -0.12, 0.295, [0.07, 0.27, 0.36, 0.085]); // 발 쪽(손잡이 판)
+      const ft = plate(0.30, 0.63, -0.12, 0.295, [0.045, 0.2, 0.24, 0.085]); // 발 쪽(손잡이 판). 머리 쪽 판과의 사이(0.05~0.30)를 비워 소변백을 걸 자리로 쓴다
       // 바깥면 침대 조작 리모컨 패널(위·아래 버튼 + 정지)
       const pw = 0.075, ph = 0.2;
       const rm = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshStandardMaterial({ map: remoteTex(), roughness: 0.5 }));
@@ -691,11 +691,12 @@ export function buildPatient() {
       urine2.position.x = -0.111; urine2.renderOrder = 1;
       const inner = new THREE.Group(); inner.position.set(-C[0], -C[1], -C[2]); inner.add(urine2, body, rest);
       // 걸이가 침대 난간 하단 봉(x 0.5, y 0.54)에 걸리도록 위치를 잡는다
-      const grp = new THREE.Group(); grp.position.set(0.5, 0.316, 0.5); grp.scale.setScalar(S); grp.add(inner); bed.add(grp);
+      const grp = new THREE.Group(); grp.position.set(0.5, 0.316, 0.175); grp.rotation.y = Math.PI / 2; grp.scale.setScalar(S); grp.add(inner); bed.add(grp); // 두 난간 판 사이 빈 자리에, 옆에서 볼 때 정면이 보이도록 돌려서 건다
+      const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0x9aa4aa, metalness: 0.55, roughness: 0.35 })); peg.rotation.z = Math.PI / 2; peg.position.set(0.455, 0.316 + S * (0.43 - C[1]), 0.175); bed.add(peg); // 침대 옆면에서 나온 걸이 봉
       bagGroup.visible = false;
       ubag = { urine: urine2, floor: -0.215, h: (lv) => 0.04 + ((lv * 1.6) / BH) * 0.42 };
       // Foley: 소변백의 자체 유입관(중간 연결부가 생기던 부분)을 없애고, 한 줄로 백 윗면 유입구까지 곧바로 이어 준다
-      const end = [grp.position.x + S * (0.03 - C[0]), grp.position.y + S * (0.336 - C[1]), grp.position.z];
+      const end = [grp.position.x, grp.position.y + S * (0.336 - C[1]), grp.position.z - S * (0.03 - C[0])]; // 백이 y축으로 90° 돌아 있어 모델 x가 침대 -z 방향
       const tail = [[0.38, 0.84, -0.12], [0.55, 0.72, 0.08], [end[0] + 0.03, end[1] + 0.14, end[2] - 0.12], [end[0] + 0.006, end[1] + 0.07, end[2] - 0.012], [end[0] + 0.001, end[1] + 0.03, end[2] - 0.002], end];
       foleyOk.geometry.dispose(); foleyOk.geometry = tubeGeo(foleyPts(tail), 0.0055, 40);
       foleyKink.geometry.dispose(); foleyKink.geometry = tubeGeo(foleyKinkPts(tail), 0.0055, 40);
@@ -779,6 +780,7 @@ export function buildPatient() {
     patient.position.set(cur.hx, hipY, cur.hz);
     legs.forEach((l) => { l.knee.rotation.x = cur.knee; });
     if (footBlanket) footBlanket.visible = s.posture !== 'edge';
+    if (man) { if (!man.toes) { man.toes = []; man.mesh.traverse((o) => { if (/^toes_/.test(o.name)) man.toes.push(o); }); } man.toes.forEach((t) => { t.visible = !(footBlanket && footBlanket.visible); }); } // 담요로 덮인 동안엔 발가락이 비쳐 나오지 않게 숨김
     blanket.visible = false; sheetFold.visible = false; pile.visible = false; // 담요는 치웠다 (시연 장면에서 환자·소변줄이 잘 보이도록)
 
     // 팔 움직임: 흥분할수록 크게
