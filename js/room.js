@@ -358,7 +358,7 @@ export function buildRoom() {
     const sec = L / 3; // 3구간: 왼쪽 서랍·문 / 가운데 오목 칸 / 오른쪽 문
     const zA = -L / 2 + sec / 2, zB = 0, zC = L / 2 - sec / 2;
     // 좌·우 구간: 속이 찬 몸통 + 문 분할선 + 손잡이 홈
-    for (const zc of [zA, zC]) {
+    for (const zc of [zA]) {
       part(zc, sec, 0.08, H0 - 0.08, D, 0, woodM);
       const f = D / 2 + 0.002;
       cab.add(box(0.004, 0.004, sec - 0.02, woodDk, f, 0.08 + (H0 - 0.08) * 0.62, zc)); // 서랍과 문 사이 분할선
@@ -375,23 +375,22 @@ export function buildRoom() {
     const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.09, 16), mat(0xe9eef0, { roughness: 0.3, transparent: true, opacity: 0.9 })); cup.position.set(0.02, 0.08 + (H0 - 0.11) / 2 + 0.056, zB - 0.12); cab.add(cup);
     const cup2 = cup.clone(); cup2.position.z = zB - 0.05; cab.add(cup2);
     cab.add(box(0.11, 0.06, 0.1, mat(0xf4eef6, { roughness: 0.9 }), 0.0, 0.08 + (H0 - 0.11) / 2 + 0.042, zB + 0.12));
-    // 아래 칸: 소형 냉장고(원룸용 미니 냉장고) — 흰 본체 + 위 냉동실 문 + 세로 손잡이 + 아래 냉장실 문, 앞면은 방 안쪽(+x)
+    // 왼쪽 끝 구간(zC): 서랍장을 없애고 한 칸짜리(1도어) 소형 냉장고를 넣는다 — 흰 본체 + 세로 손잡이, 앞면은 방 안쪽(+x), 위는 상판
     {
-      const fr = new THREE.Group(); fr.name = 'miniFridge'; fr.position.set(0.02, 0.11, zB); cab.add(fr);
-      const FW = 0.30, FH = 0.318, FL = 0.36;       // 깊이(x), 높이(y), 폭(z)
-      const fm = new THREE.Mesh(new RoundedBoxGeometry(FW, FH, FL, 3, 0.012), mat(0xf1f3f3, { roughness: 0.35 })); fm.position.set(0, FH / 2 + 0.002, 0); fr.add(fm);
-      const door = cvTex(512, 380, (c, W3, H3) => {
+      const fr = new THREE.Group(); fr.name = 'miniFridge'; fr.position.set(-0.005, 0.006, zC); cab.add(fr);
+      const FW = 0.50, FH = H0 - 0.012, FL = sec - 0.02;       // 깊이(x), 높이(y), 폭(z)
+      const fm = new THREE.Mesh(new RoundedBoxGeometry(FW, FH, FL, 3, 0.012), mat(0xf1f3f3, { roughness: 0.35 })); fm.position.set(0, FH / 2, 0); fr.add(fm);
+      const door = cvTex(380, 640, (c, W3, H3) => {
         c.fillStyle = '#f4f6f6'; c.fillRect(0, 0, W3, H3);
-        c.strokeStyle = '#c3cacc'; c.lineWidth = 5; c.strokeRect(6, 6, W3 - 12, H3 - 12);
-        c.fillStyle = '#c3cacc'; c.fillRect(6, 112, W3 - 12, 6);                                   // 냉동실/냉장실 문 경계
-        c.fillStyle = '#6f7a7e'; c.font = `bold 26px ${FONT}`; c.textAlign = 'left'; c.fillText('MINI', 30, 60); c.font = `18px ${FONT}`; c.fillText('냉동', 30, 92); c.fillText('냉장 · 약품 보관 금지', 30, 150);
-        c.fillStyle = '#9aa6aa'; c.fillRect(W3 - 74, 30, 8, 54); c.fillRect(W3 - 74, 140, 8, 150);   // 손잡이(세로 홈)
+        c.strokeStyle = '#c3cacc'; c.lineWidth = 6; c.strokeRect(6, 6, W3 - 12, H3 - 12);
+        c.fillStyle = '#6f7a7e'; c.font = `bold 30px ${FONT}`; c.textAlign = 'left'; c.fillText('냉장', 30, 70);
+        c.font = `20px ${FONT}`; c.fillText('약품 보관 금지', 30, 104);
+        c.fillStyle = '#9aa6aa'; c.fillRect(W3 - 70, 150, 10, 300);                                  // 손잡이(세로 홈)
       });
-      const front = new THREE.Mesh(new THREE.PlaneGeometry(FL - 0.016, FH - 0.016), new THREE.MeshStandardMaterial({ map: door, roughness: 0.35 })); front.rotation.y = Math.PI / 2; front.position.set(FW / 2 + 0.0015, FH / 2 + 0.002, 0); fr.add(front);
+      const front = new THREE.Mesh(new THREE.PlaneGeometry(FL - 0.016, FH - 0.016), new THREE.MeshStandardMaterial({ map: door, roughness: 0.35 })); front.rotation.y = Math.PI / 2; front.position.set(FW / 2 + 0.0015, FH / 2, 0); fr.add(front);
       const hm = mat(0xaab4b8, { metalness: 0.6, roughness: 0.3 });
-      fr.add(box(0.016, 0.05, 0.012, hm, FW / 2 + 0.012, FH * 0.8, -FL / 2 + 0.05));          // 위 문 손잡이
-      fr.add(box(0.016, 0.15, 0.012, hm, FW / 2 + 0.012, FH * 0.38, -FL / 2 + 0.05));         // 아래 문 손잡이
-      fr.add(box(0.004, 0.006, 0.006, mat(0x3be07a, { emissive: 0x3be07a, emissiveIntensity: 0.9 }), FW / 2 + 0.003, FH * 0.9, FL / 2 - 0.04)); // 작동 표시등
+      fr.add(box(0.02, 0.3, 0.014, hm, FW / 2 + 0.014, FH * 0.62, -FL / 2 + 0.05));               // 세로 손잡이(문 한쪽 가장자리)
+      fr.add(box(0.004, 0.008, 0.008, mat(0x3be07a, { emissive: 0x3be07a, emissiveIntensity: 0.9 }), FW / 2 + 0.003, FH * 0.93, FL / 2 - 0.05)); // 작동 표시등
     }
     // 걸레받이 + 흰 상판(앞으로 3 cm 튀어나옴)
     cab.add(box(D - 0.04, 0.08, L - 0.02, mat(0x4a3e33, { roughness: 0.8 }), -0.02, 0.04, 0));
