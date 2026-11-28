@@ -416,6 +416,41 @@ export function buildRoom() {
     g.add(tv);
   }
 
+  // 천장 설비 — 라인형 천장 에어컨(왼쪽·오른쪽 한 대씩 대신 한 대), 환풍구(원형 디퓨저), 연기감지기
+  {
+    const cg = new THREE.Group(); cg.name = 'ceilingHVAC'; g.add(cg);
+    const white = mat(0xf1f3f4, { roughness: 0.45 });
+    const grey = mat(0x6f777b, { roughness: 0.6 });
+    const dark = mat(0x23282b, { roughness: 0.7 });
+    // 1) 라인형 에어컨: 길쭉한 흰 본체 + 가운데 송풍 슬릿 + 양끝 마감
+    const ac = new THREE.Group(); ac.name = 'ceilingAircon';
+    const L = 1.5, Wd = 0.2, Ht = 0.1;
+    ac.add(box(L, Ht, Wd, white, 0, h - Ht / 2, 0));
+    ac.add(box(L - 0.04, 0.012, 0.07, dark, 0, h - Ht - 0.004, 0));                    // 송풍구 슬릿
+    for (let i = -6; i <= 6; i++) ac.add(box(0.004, 0.01, 0.065, grey, i * 0.11, h - Ht - 0.008, 0)); // 루버 살
+    ac.add(box(L - 0.06, 0.012, 0.05, grey, 0, h - Ht - 0.003, -Wd / 2 + 0.035));      // 흡입구 라인
+    ac.add(box(0.012, 0.012, 0.012, mat(0x44d17a, { emissive: 0x44d17a, emissiveIntensity: 0.8 }), L / 2 - 0.06, h - Ht - 0.002, Wd / 2 - 0.03)); // 작동 표시등
+    ac.position.set(1.35, 0, -0.55); ac.rotation.y = Math.PI / 2;                      // 침대 오른쪽(모니터 쪽) 천장, 침대와 나란히
+    cg.add(ac);
+    // 2) 환풍구: 원형 디퓨저(동심원 링 + 격자 구멍)
+    const vent = (x, z, r) => {
+      const v = new THREE.Group();
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.012, 40), white); ring.position.y = h - 0.006; v.add(ring);
+      const inner = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.82, r * 0.82, 0.014, 40), grey); inner.position.y = h - 0.007; v.add(inner);
+      [0.7, 0.55, 0.4].forEach((k, i) => {
+        const rg = new THREE.Mesh(new THREE.TorusGeometry(r * k, 0.004, 6, 40), white); rg.rotation.x = Math.PI / 2; rg.position.y = h - 0.016 - i * 0.002; v.add(rg);
+      });
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.22, r * 0.22, 0.02, 24), white); hub.position.y = h - 0.012; v.add(hub);
+      v.position.set(x, 0, z); return v;
+    };
+    cg.add(vent(-1.2, 0.2, 0.16));      // 환풍기 1 (왼쪽 벽 쪽)
+    cg.add(vent(1.2, 1.9, 0.13));       // 환풍기 2 (문 쪽, 작은 것)
+    // 3) 연기감지기 + 스프링클러 헤드
+    const det = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.03, 28), white); det.position.set(-1.2, h - 0.015, -1.4); cg.add(det);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 8), mat(0xff3a2a, { emissive: 0xff3a2a, emissiveIntensity: 1 })); led.position.set(-1.2 + 0.03, h - 0.031, -1.4); cg.add(led);
+    const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.012, 16), mat(0xc9ced1, { metalness: 0.5, roughness: 0.35 })); sp.position.set(0.9, h - 0.006, 0.9); cg.add(sp);
+  }
+
   // 활력징후 모니터 화면(캔버스): 측정 전에는 '--'
   const monCanvas = document.createElement('canvas'); monCanvas.width = 640; monCanvas.height = 420;
   const monTex = new THREE.CanvasTexture(monCanvas); monTex.colorSpace = THREE.SRGBColorSpace; monTex.anisotropy = 4;
