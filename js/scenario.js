@@ -14,7 +14,7 @@ const ACTIONS = {
   handwash: { run: () => ({ nurse: '손 위생을 시행한다.', patient: [] }) },
   identify: {
     run: () => ({
-      nurse: '“성함과 등록번호를 말씀해 주시겠어요?” 하며 환자를 확인한다.',
+      nurse: '“성함과 생년월일을 말씀해 주시겠어요?” 하고 묻고, 환자 팔찌와 대조해 확인한다.',
       patient: [P('내 이름은 왜 물어?! 김두두! 빨리 이거나 해결해 줘!')],
     }),
   },
@@ -30,9 +30,10 @@ const ACTIONS = {
   stopIV: {
     run: (s) => {
       s.bleeding = false; s.gauze = true; s.ivRunning = false;
+      s.emotion = clamp(s.emotion - 1, EMOTION.floor, 10);
       return {
-        nurse: '수액 주입을 멈추고 장갑을 낀 뒤 멸균 거즈로 압박 지혈하며 카테터 끝이 온전한지 확인한다.',
-        patient: [P('(피 묻은 오른팔을 보며, 흥분한 어조로) 아니 이게 뭐냐니까? 이거 단단히 잘못됐어. 당신들이 날 이렇게 만들었어! 죽게 만들었어!')],
+        nurse: '차분히 설명하며 수액 주입을 멈추고 알코올 솜으로 압박 지혈한 뒤 카테터 끝이 온전한지 확인한다.',
+        patient: [P('(흥분한 어조로) 아니 이게 뭐냐니까? 피 난다니까!'), P('(차분히 설명하며 지혈하자 팔을 내맡기고 고함이 잦아든다.)')],
         info: { title: '출혈 처치', rows: [['삽입 부위', '출혈 → 압박 지혈'], ['카테터 끝', '온전함']] },
       };
     },
@@ -42,14 +43,14 @@ const ACTIONS = {
       s.foleyOrganized = true;
       return {
         nurse: '소변줄을 잡아당기지 않도록 정리한다.',
-        patient: [P('(안절부절 못하며, 소변줄을 만지작거리며) 이건 또 뭐야? 배가 너무 아파. 불편하다고! 빨리 빼줘!', '부적절한 행동')],
+        patient: [P('(소변줄을 만지작거리며) 이건 또 뭐야? 배가 너무 아파. 빨리 빼 줘!', '부적절한 행동')],
       };
     },
   },
   bedLow: {
     run: (s) => {
-      s.bedLow = true; s.railUp = true;
-      return { nurse: '낙상 예방을 위해 침대를 가장 낮추고 난간을 올린다.', patient: [] };
+      s.railUp = true;
+      return { nurse: '낙상 예방을 위해 난간을 올린다.', patient: [] };
     },
   },
 
@@ -57,7 +58,7 @@ const ACTIONS = {
     run: () => ({
       nurse: '“성함이 어떻게 되세요? 여기가 어디인지, 지금이 언제인지 아시나요?”',
       patient: [
-        P('(천장 구석을 손으로 휘저으며) 저기 벌레가 기어 다니잖아. 안보여? 빨리 잡아!', '착각/환각'),
+        P('(천장 구석을 손으로 휘저으며) 저기 벌레가 기어 다니잖아. 안 보여? 빨리 잡아!', '착각/환각'),
         P('김두두.'),
         P('여기? 우리 집 아니야?', '지남력'),
         P('지금이 밤인지 아침인지 모르겠어. (소변줄을 가리키며) 이거나 빨리 빼줘!!', '지남력'),
@@ -75,18 +76,18 @@ const ACTIONS = {
   },
   vitals: {
     run: () => ({
-      nurse: '활력징후와 산소포화도를 측정한다.',
-      patient: [P('(화난 목소리로) 혈압은 왜 자꾸 재는거에요?!! (횡설수설하며) 버스에 돈을 아니 저기 소가 있어서 그렇지', '부적절한 의사소통')],
+      nurse: '활력징후·산소포화도·혈당을 측정한다.',
+      patient: [P('(화난 목소리로) 혈압은 왜 자꾸 재는 거예요?! (횡설수설하며) 버스에 돈을… 아니 저기 소가 있어서 그렇지.', '부적절한 의사소통')],
       info: {
         title: '활력징후',
-        rows: [['체온', '38.4 ℃'], ['혈압', '148/86 mmHg'], ['맥박', '106 회/분'], ['호흡', '22 회/분'], ['SpO₂', '95 % (room air)']],
+        rows: [['체온', '38.4 ℃'], ['혈압', '148/86 mmHg'], ['맥박', '106 회/분'], ['호흡', '20 회/분'], ['SpO₂', '95 % (room air)'], ['혈당', '128 mg/dL']],
       },
     }),
   },
   assessBladder: {
     run: () => ({
       nurse: '통증과 배뇨 상태를 사정한다. 하복부를 확인하고 Foley 연결 상태를 살핀다.',
-      patient: [P('(소변줄을 만지작거리며) 이거나 빨리 빼줘요! 소변이 마려운데 안나와. 배 아프다고!')],
+      patient: [P('(아랫배를 가리키며) 소변이 마려운데 안 나와. 배 아프다고!')],
       info: {
         title: '배뇨 사정',
         rows: [['하복부', '팽만, 통증 호소'], ['소변량', '22시 이후 50 mL'], ['Foley', '둔부 아래에서 꺾여 있음']],
@@ -97,7 +98,7 @@ const ACTIONS = {
     gate: (s) => (s.done.has('assessBladder') ? null : '먼저 통증과 배뇨 상태를 사정하세요.'),
     run: (s) => {
       s.kinked = false; s.urineFlowing = true;
-      s.emotion = clamp(s.emotion - 2, EMOTION.floor, 10);
+      s.emotion = clamp(s.emotion - 1, EMOTION.floor, 10);
       return {
         nurse: 'Foley가 꺾인 부분을 펴 준다.',
         patient: [P('(소변이 나오기 시작하자 고함을 멈추고 난간을 놓는다.)')],
@@ -108,7 +109,7 @@ const ACTIONS = {
   neuro: {
     run: () => ({
       nurse: '동공과 사지 근력을 확인해 새로운 신경학적 변화를 사정한다.',
-      patient: [],
+      patient: [P('(손을 쥐어 보라 하자 오른손은 세게, 왼손은 약하게 쥔다.)')],
       info: { title: '신경학적 사정', rows: [['동공', '동일, 대광반사 정상'], ['좌측 상지', 'Grade 4 (기존과 동일)'], ['새 편측 위약', '없음']] },
     }),
   },
@@ -121,7 +122,7 @@ const ACTIONS = {
       if (first) s.emotion = clamp(s.emotion - 1, EMOTION.floor, 10);
       return {
         nurse: '“김두두 님, 여기는 병원이에요. 지금은 새벽 2시예요.” 이름을 부르며 짧은 문장으로 알려 준다.',
-        patient: [P('병원? 내가 왜 병원에 있어? 나 아픈데 없어')],
+        patient: [P('병원? 내가 왜 병원에 있어? 나 아픈 데 없어.')],
       };
     },
   },
@@ -130,7 +131,7 @@ const ACTIONS = {
       s.emotion = clamp(s.emotion - 1, EMOTION.floor, 10);
       return {
         nurse: '“많이 놀라셨죠. 벌레가 보여서 무서우셨겠어요.” 환시를 반박하지 않고 감정을 인정한다.',
-        patient: [P('응? 아까 벌레 보인다고 했어? 벌레는 없나?')],
+        patient: [P('(손을 내리고 간호사를 바라본다. 천장 구석은 가끔 다시 쳐다본다.)')],
       };
     },
   },
@@ -145,21 +146,20 @@ const ACTIONS = {
       };
     },
   },
-  reinsertIV: {
-    gate: (s) => (s.done.has('stopIV') ? null : '먼저 출혈을 처치하세요.'),
-    run: (s) => {
-      s.ivBack = true; s.ivRunning = true;
-      return { nurse: '제거된 정맥 주사를 다시 놓는다.', patient: [P('주사 맞아야해? 지금 열이 나?')] };
-    },
-  },
   callWife: {
     run: (s) => {
       s.emotion = clamp(s.emotion - 0.5, EMOTION.floor, 10);
       return {
-        nurse: '“아내분께 연락드려 볼까요?” 보호자 연락을 제안한다.',
-        patient: [P('우리 마누라한테 전화 좀 해줘.')],
+        nurse: '“아내분께 연락드릴까요? 아침에 제가 전화드릴게요.” 보호자 연락을 제안하고 방법·시점을 안내한다.',
+        patient: [P('(목소리가 누그러지며) 우리 마누라한테 전화 좀 해 줘.')],
       };
     },
+  },
+  explainMed: {
+    run: () => ({
+      nurse: '“열을 내리는 먹는 약을 드릴게요.” 짧게 설명한다.',
+      patient: [P('약 먹어야 해? 지금 열이 나?')],
+    }),
   },
   restraint: {
     run: (s) => {
@@ -215,8 +215,8 @@ const ACTIONS = {
       const ok = s.sufficient();
       s.emotion = ok ? EMOTION.floor : Math.max(s.emotion, 6);
       return {
-        nurse: '지남력, 정서적 지지, 낙상 예방 조치를 다시 확인한다.',
-        patient: [ok ? P('그래.. 좀 누워있을 게.') : P('집에 갈 거야! 아!!! 아!!', '지남력')],
+        nurse: '지남력·정서 상태와 난간을 다시 확인한다.',
+        patient: [ok ? P('그래… 좀 누워 있을게.') : P('집에 갈 거야! 아!!! 아!!', '지남력')],
       };
     },
   },
@@ -242,7 +242,8 @@ export class Scenario {
     // 환경·환자 상태 (3D 장면이 읽는다)
     this.lightOn = false; this.bleeding = true; this.gauze = false; this.ivRunning = true; this.ivBack = false;
     this.kinked = true; this.urineFlowing = false; this.foleyOrganized = false;
-    this.bedLow = false; this.railUp = false; this.restraint = false; this.denied = false;
+    this.bedLow = true; this.railOne = true; this.railUp = false; // 시작: 침대 최저 높이, 환자 오른쪽 난간 하나만 올림
+    this.restraint = false; this.denied = false;
     this.reassessed = false;
     // 보고
     this.nudesc = null; this.sbar = null; this.sbarAttempts = 0;
@@ -367,11 +368,11 @@ export class Scenario {
     const lines = [];
     if (sel.has('r1')) {
       this.order = { ...ORDER };
-      lines.push({ who: 'doctor', text: ORDER.say });
+      ORDER.say.forEach((t) => lines.push({ who: 'doctor', text: t }));
     } else {
       lines.push({ who: 'doctor', text: '요청하실 내용이 뭐죠? 다시 정리해서 보고해 주세요.' });
     }
-    return { nurse: '당직의에게 SBAR로 전화 보고한다.', lines, orderGiven: sel.has('r1') };
+    return { nurse: '당직의에게 SBAR로 전화 보고한다. (상황·배경, Nu-DESC 결과, 발열·활력징후·소변량, Foley 꺾임 해소, 요청)', lines, orderGiven: sel.has('r1') };
   }
 
   // ---- read-back ----

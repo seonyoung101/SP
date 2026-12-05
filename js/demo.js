@@ -3,7 +3,7 @@
 // 환자(김두두) 역할은 SP가 수행하는 상호작용이라는 점을 강조한다.
 import { META } from './scenario-data.js';
 
-const NUDESC = { orientation: 2, behavior: 1, communication: 1, hallucination: 2, psychomotor: 0 };
+const NUDESC = { orientation: 1, behavior: 1, communication: 1, hallucination: 1, psychomotor: 0 };
 const SBAR_OK = ['s1', 's2', 'b1', 'b2', 'a1', 'a2', 'a3', 'r1', 'r2'];
 
 // 카메라 위치(눈높이 기준 world 좌표). 침대는 (0, 0, -1.3), 머리 쪽이 -z.
@@ -50,9 +50,9 @@ const SCRIPT = [
   // ---- 0~3분: 발견·안전 확보 ----
   { t: 0, start: true, cam: 'wide', camDur: 0.1, hold: 1, cue: { kind: CUE.say, title: '① 최초 단서', text: 'SP가 소리를 지르며 학습자를 호출 — 학습자가 병실로 가서 안전부터 확보하는지 관찰', secs: 7 } },
   { t: 12, act: 'handwash', cam: 'foot', camDur: 4, hold: 0.8 },
-  { t: 24, act: 'identify', hold: 1, cue: { kind: CUE.emo, title: '정서 강도 7 / 10', text: '시작 시점은 가장 격앙된 상태. 학습자의 말과 행동에 따라 SP가 강도를 조절한다 (최종 3)', secs: 7 } },
+  { t: 24, act: 'identify', hold: 1, cue: { kind: CUE.emo, title: '정서 강도 7 / 10', text: '시작 강도 7. 학습자의 말과 행동에 따라 SP가 강도를 조절한다 (바람직한 중재 1회에 1단계 하강, 하한 3)', secs: 7 } },
   { t: 40, act: 'intro', hold: 1, cue: { kind: CUE.say, title: '비언어 반응', text: '불이 켜지고 눈높이를 맞춘 소개 → SP는 말 없이 쳐다보기만 한다 (학습자의 태도를 본다)', secs: 6 } },
-  { t: 62, act: 'stopIV', cam: 'right', camDur: 3, hold: 1.5, cue: { kind: CUE.say, title: '책임 전가 반응', text: '피 묻은 팔을 내밀며 흥분한 어조 — 감정에 휘말리지 않고 출혈 처치를 먼저 하는지 관찰', secs: 8 } },
+  { t: 62, act: 'stopIV', cam: 'right', camDur: 3, hold: 1.5, cue: { kind: CUE.say, title: '출혈 호소 · 정서 강도 7 → 6', text: '흥분한 어조로 “피 난다니까!” — 차분히 설명하며 지혈하면 팔을 내맡기고 고함이 잦아든다', secs: 8 } },
   { t: 110, act: 'organizeFoley', cam: 'foley', camDur: 3, hold: 1.2, cue: { kind: CUE.obs, title: '부적절한 행동', text: '소변줄을 만지작거리며 불편 호소 — Nu-DESC 항목 2 관찰 단서', secs: 6 } },
   { t: 150, act: 'bedLow', cam: 'side', camDur: 3, hold: 1.2 },
 
@@ -62,7 +62,7 @@ const SCRIPT = [
   { t: 225, act: 'compareRecord', hold: 0.8 },
   { t: 250, act: 'vitals', cam: 'right', camDur: 3, hold: 1, cue: { kind: CUE.obs, title: '부적절한 의사소통', text: '맥락에 맞지 않는 횡설수설 — 항목 3 관찰 단서', secs: 6 } },
   { t: 290, act: 'assessBladder', cam: 'foley', camDur: 3, hold: 1 },
-  { t: 330, act: 'fixKink', hold: 2, cue: { kind: CUE.emo, title: '정서 강도 7 → 5', text: '원인(요폐)을 해결하자 SP가 고함을 멈추고 난간을 놓는다 — 학습자 행동에 대한 즉각적 반응', secs: 8 } },
+  { t: 330, act: 'fixKink', hold: 2, cue: { kind: CUE.emo, title: '정서 강도 6 → 5', text: '원인(요폐)을 해결하자 SP가 고함을 멈추고 난간을 놓는다 — 학습자 행동에 대한 즉각적 반응', secs: 8 } },
   { t: 365, act: 'neuro', cam: 'face', camDur: 3, hold: 0.8 },
   { t: 400, fn: 'nudesc', cam: 'foot', camDur: 3, hold: 1.5, cue: { kind: CUE.obs, title: '관찰자 체크리스트', text: 'Nu-DESC 5항목 채점 — 총점 2점 이상이면 섬망 선별 양성', secs: 7 } },
 
@@ -71,16 +71,13 @@ const SCRIPT = [
   { t: 440, act: 'reorient', cam: 'face', camDur: 3, hold: 1 },
   { t: 470, act: 'validate', hold: 1.5, cue: { kind: CUE.emo, title: '감정 인정 → 반응 완화', text: '환시를 반박하지 않고 감정을 인정하면 SP가 누그러진다 (반박하면 오히려 격해지는 분기)', secs: 8 } },
   { t: 495, act: 'explainUrine', cam: 'foley', camDur: 3, hold: 1 },
-  { t: 510, act: 'reinsertIV', cam: 'right', camDur: 3, hold: 1 },
-  { t: 525, act: 'callWife', cam: 'face', camDur: 3, hold: 1 },
+  { t: 510, act: 'callWife', cam: 'face', camDur: 3, hold: 1 },
+  { t: 525, act: 'explainMed', hold: 1 },
   { t: 543, wait: true, hold: 0.6, cue: { kind: CUE.say, title: '지남력 재확인 cue', text: '9분 시점에 SP가 “여기가 어디라고 했지?” — 학습자가 재안내를 반복하는지 확인', secs: 7 } },
 
   // ---- 9~10분: 보고·재평가·기록 ----
-  { t: 550, fn: 'sbar', cam: 'foot', camDur: 3, hold: 1.2, cue: { kind: CUE.call, title: 'SBAR 전화 보고', text: '보조 인물(당직의) 음성으로 구두 처방 제공 — 학습자는 Nu-DESC 결과를 포함해 보고', secs: 8 } },
-  { t: 565, fn: 'readback_wrong', hold: 1.2, cue: { kind: CUE.safe, title: 'read-back 오류 → 개입', text: '복창이 틀리면 당직의가 바로 교정 (안전 문제에서의 개입 기준)', secs: 7 } },
-  { t: 572, fn: 'readback', hold: 1 },
-  { t: 580, act: 'antipyretic', hold: 0.8 },
-  { t: 588, act: 'chart', hold: 0.8 },
+  { t: 550, fn: 'sbar', cam: 'foot', camDur: 3, hold: 1.2, cue: { kind: CUE.call, title: 'SBAR 전화 보고', text: '운영 보조 1이 당직의 역할 — 학습자는 Nu-DESC 결과·발열·활력징후·소변량을 포함해 보고하고, 당직의가 구두 처방을 준다', secs: 8 } },
+  { t: 572, fn: 'readback', hold: 1, cue: { kind: CUE.obs, title: '구두 처방 read-back', text: '약명·용량·경로·시점을 되읽고 처방자 확인을 받는지 관찰', secs: 7 } },
   { t: 596, act: 'reassess', cam: 'side', camDur: 3, hold: 2.5, cue: { kind: CUE.end, title: '종료 신호', text: '중재가 충분하면 SP가 “그래.. 좀 누워있을 게.” (정서 강도 3) — 미흡하면 일어나 집에 가려는 반응으로 마무리', secs: 9 } },
 ];
 
@@ -92,7 +89,7 @@ const CHAPTERS = [
   { from: 540, to: 600, name: '④ 보고·재평가', range: '9~10분' },
 ];
 // 보고서 'cue 표'의 가장 이른 제공 시점(초) — 진행 막대에 점으로 표시
-const CUE_MARKS = [[120, '지혈'], [180, '환시'], [300, 'Foley'], [360, '지남력'], [420, '3분 알림'], [540, '당직의 전화']];
+const CUE_MARKS = [[120, '지혈'], [180, '환시'], [300, 'Foley'], [360, '지남력'], [420, '3분 알림'], [480, '당직의 전화']];
 
 const WHY_SP = [
   ['의사소통·정서가 핵심', '섬망 환자에게는 어조·눈높이·감정 인정 같은 관계 기술이 학습목표입니다. 이는 스크립트가 아니라 사람의 반응으로만 학습됩니다.'],
@@ -111,7 +108,7 @@ export function createDemo(ctx) {
   const cutQ = qs.get('cut');
   const cut = cutQ === 'full' ? 'full' : (cutQ === '3' || cutQ === '3min') ? 'min3' : 'short';
   // cut=3: 발표용 3분 컷 — 핵심 장면(안전 확보·환시·원인 해결·Nu-DESC·감정 인정·SBAR/read-back·종료)만 남긴다
-  const KEEP3 = new Set(['stopIV', 'bedLow', 'orientation', 'vitals', 'fixKink', 'nudesc', 'reorient', 'validate', 'explainUrine', 'callWife', 'sbar', 'readback_wrong', 'readback', 'reassess']);
+  const KEEP3 = new Set(['stopIV', 'bedLow', 'orientation', 'vitals', 'fixKink', 'nudesc', 'reorient', 'validate', 'explainUrine', 'callWife', 'sbar', 'readback', 'reassess']);
   const SHORT_FACTOR = 1.5;
   const showClock = qs.get('clock') === '1';
   let vt = 0; let vtRun = false; let lastChap = -1; let lastNowMs = performance.now();
@@ -264,7 +261,6 @@ export function createDemo(ctx) {
   const FN = {
     nudesc: () => app.submitNuDesc(NUDESC),
     sbar: () => app.submitSBAR(new Set(SBAR_OK)),
-    readback_wrong: () => app.submitReadback('rb2'),
     readback: () => app.submitReadback('rb1'),
   };
 

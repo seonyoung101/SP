@@ -105,13 +105,13 @@ export function createPanels(app) {
 
   function drawNuDesc(ctx, p, f) {
     p.frame(ctx, 'Nu-DESC 채점');
-    para(ctx, '방금 관찰한 환자의 행동을 항목별로 0(없음) · 1(약함) · 2(뚜렷함)로 채점하세요.', 36, 100, 950, 22, C.muted, 1.35);
+    para(ctx, '방금 관찰한 환자의 행동을 항목별로 0(없음) · 1(있음)로 채점하세요. (한국어판)', 36, 100, 950, 22, C.muted, 1.35);
     let y = 170;
     NUDESC_ITEMS.forEach((it) => {
       roundRect(ctx, 28, y, 968, 110, 12); ctx.fillStyle = '#112340'; ctx.fill();
       ctx.fillStyle = C.text; ctx.font = `bold 30px ${FONT}`; ctx.fillText(it.label, 48, y + 46);
       ctx.fillStyle = C.muted; ctx.font = `21px ${FONT}`; ctx.fillText(it.hint, 48, y + 82);
-      [0, 1, 2].forEach((v, i) => {
+      [0, 1].forEach((v, i) => {
         const sel = f.scores[it.id] === v;
         p.button(ctx, `nd_${it.id}_${v}`, 620 + i * 124, y + 18, 112, 74, String(v), {
           align: 'center', size: 34, selected: sel, fill: sel ? '#2c8a57' : undefined,
@@ -158,7 +158,7 @@ export function createPanels(app) {
     let y = para(ctx, '당직의가 전화로 처방을 불러 주었습니다. 들은 내용을 정확히 복창해 확인하세요.', 36, 100, 950, 24, C.muted, 1.4);
     roundRect(ctx, 28, y + 8, 968, 150, 12); ctx.fillStyle = '#112340'; ctx.fill();
     ctx.fillStyle = C.doctor; ctx.font = `bold 24px ${FONT}`; ctx.fillText('당직의', 48, y + 46);
-    para(ctx, `“${ORDER.say}”`, 48, y + 84, 920, 25, C.text, 1.4);
+    para(ctx, `“${ORDER.say[1]}”`, 48, y + 84, 920, 22, C.text, 1.4);
     y += 190;
     for (const opt of READBACK) {
       p.button(ctx, `rb_${opt.id}`, 28, y, 968, 150, opt.text, { wrap: 3, size: 25, bold: false, onClick: () => app.submitReadback(opt.id) });

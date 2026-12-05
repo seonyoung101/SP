@@ -182,7 +182,7 @@ app = {
     const r = sc.submitSBAR([...sel]);
     say({ who: 'nurse', text: r.nurse });
     r.lines.forEach((l) => say(l));
-    if (r.orderGiven) addCard({ title: '구두 처방', rows: [['약명', '아세트아미노펜'], ['용량·경로', '650mg 경구 1회'], ['추적', '1시간 뒤 체온 재측정']] });
+    if (r.orderGiven) addCard({ title: '구두 처방', rows: [['약명', '아세트아미노펜'], ['용량·경로', '650mg 경구, 지금 1회'], ['추적', '1시간 뒤 활력징후·소변량 재확인'], ['보류', '말초정맥 재삽입 · 보호대 · 진정제']] });
     app.closeForm();
   },
   submitReadback(id) {

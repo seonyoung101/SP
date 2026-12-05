@@ -509,7 +509,7 @@ export function buildPatient() {
 
   // ============================================================ 상태
   let talk = 0; let blink = 0; let nextBlink = 2;
-  let bedY = 0; const railY = [0, 0];
+  let bedY = -0.22; const railY = [0, -0.36]; // 시작 상태: 침대 최저, 오른쪽(rails[0]) 난간만 올림
   const HEAD_UP = Math.PI / 6;   // 침대 상체 올림 30°
   const cur = { a: HEAD_UP, torso: -(Math.PI / 2 - HEAD_UP), yaw: 0, knee: 0, hx: 0, hz: -0.15 };
   const T = {
@@ -806,7 +806,7 @@ export function buildPatient() {
     bed.position.y = bedY;
     const edge = s.posture === 'edge';
     rails.forEach((r, i) => {
-      const wantUp = s.railUp && !(edge && i === 1);
+      const wantUp = (s.railUp || (i === 0 && s.railOne)) && !(edge && i === 1);
       railY[i] += ((wantUp ? 0 : -0.36) - railY[i]) * k;
       r.position.y = 0.73 + railY[i];
     });

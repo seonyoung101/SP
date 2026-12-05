@@ -516,7 +516,7 @@ export function buildRoom() {
     const c = monCanvas.getContext('2d'); const W = 640, H = 420; const F = 'sans-serif';
     c.fillStyle = '#050a0d'; c.fillRect(0, 0, W, H);
     c.fillStyle = '#0f1a20'; c.fillRect(0, 0, W, 40);
-    c.fillStyle = '#8fa3ad'; c.font = `20px ${F}`; c.textAlign = 'left'; c.fillText('SP 환자 (M/72) · 성인', 16, 28);
+    c.fillStyle = '#8fa3ad'; c.font = `20px ${F}`; c.textAlign = 'left'; c.fillText('SP 환자 (M/80) · 성인', 16, 28);
     const v = measured ? { bp: '148/86', map: '(107)', hr: '106', bt: '38.4' } : { bp: '--/--', map: '(--)', hr: '--', bt: '--.-' };
     const dim = measured ? 1 : 0.4;
     c.fillStyle = `rgba(255,255,255,${dim})`; c.font = `bold 26px ${F}`; c.fillText('NIBP', 22, 90);

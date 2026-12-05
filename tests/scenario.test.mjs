@@ -9,11 +9,11 @@ const blocked = (s, id) => { const r = s.perform(id); assert.equal(r.ok, false, 
 {
   const s = new Scenario(); s.start();
   for (const id of ['handwash', 'identify', 'intro', 'stopIV', 'organizeFoley', 'bedLow']) ok(s, id);
-  assert.equal(s.emotion, 7);
+  assert.equal(s.emotion, 6);
   ok(s, 'orientation'); ok(s, 'compareRecord'); ok(s, 'vitals'); ok(s, 'assessBladder'); ok(s, 'fixKink'); ok(s, 'neuro');
   assert.equal(s.emotion, 5);
-  s.submitNuDesc({ orientation: 2, behavior: 1, communication: 1, hallucination: 2, psychomotor: 0 });
-  for (const id of ['reorient', 'validate', 'explainUrine', 'reinsertIV', 'callWife']) ok(s, id);
+  s.submitNuDesc({ orientation: 1, behavior: 1, communication: 1, hallucination: 1, psychomotor: 0 });
+  for (const id of ['reorient', 'validate', 'explainUrine', 'callWife', 'explainMed']) ok(s, id);
   assert.ok(s.emotion <= 3.5, `정서 강도 ${s.emotion}`);
   blocked(s, 'readback'); blocked(s, 'antipyretic');
   const r = s.submitSBAR(['s1', 's2', 'b1', 'b2', 'a1', 'a2', 'a3', 'r1', 'r2']);
@@ -54,7 +54,7 @@ const blocked = (s, id) => { const r = s.perform(id); assert.equal(r.ok, false, 
   const s = new Scenario();
   assert.equal(s.perform('handwash').ok, false); // 시작 전
   s.start();
-  blocked(s, 'compareRecord'); blocked(s, 'fixKink'); blocked(s, 'explainUrine'); blocked(s, 'reinsertIV');
+  blocked(s, 'compareRecord'); blocked(s, 'fixKink'); blocked(s, 'explainUrine');
   ok(s, 'handwash'); blocked(s, 'handwash');
   ok(s, 'reorient'); ok(s, 'reorient'); // 반복 가능, 정서 감소는 1회만
   assert.equal(s.emotion, 6);

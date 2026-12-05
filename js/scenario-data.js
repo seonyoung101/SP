@@ -21,7 +21,7 @@ export const META = {
   objectives: [
     '안전을 먼저 확보하고 Nu-DESC로 섬망 선별 양성(총점 2점 이상)을 판단한다.',
     '섬망의 원인을 사정하고 신체보호대 없이 비약물적 중재를 3가지 이상 수행한다.',
-    'Nu-DESC 결과를 포함해 SBAR로 보고하고 구두 처방을 read-back으로 확인·기록한다.',
+    'Nu-DESC 결과를 포함해 SBAR로 보고하고 구두 처방을 read-back으로 확인한다.',
   ],
   phases: [
     { id: 'find', label: '발견·안전 확보', from: 0, to: 180 },
@@ -44,11 +44,11 @@ export const TABS = [
 // 메뉴에 표시되는 간호 수행 목록 (동작은 scenario.js)
 export const ACTION_META = [
   { id: 'handwash', tab: 0, label: '손 위생', hint: '손을 씻는다' },
-  { id: 'identify', tab: 0, label: '환자 확인', hint: '이름·등록번호 확인' },
+  { id: 'identify', tab: 0, label: '환자 확인', hint: '이름·생년월일 질문, 팔찌 확인' },
   { id: 'intro', tab: 0, label: '조명 켜기·자기소개', hint: '눈높이를 맞추고 소개' },
-  { id: 'stopIV', tab: 0, label: '수액 중지·압박 지혈', hint: '장갑 → 멸균 거즈 압박 → 카테터 끝 확인' },
+  { id: 'stopIV', tab: 0, label: '수액 중지·압박 지혈', hint: '알코올 솜 압박 → 카테터 끝 확인' },
   { id: 'organizeFoley', tab: 0, label: '소변줄 정리', hint: '잡아당기지 않게 정리' },
-  { id: 'bedLow', tab: 0, label: '침대 낮춤·난간 올림', hint: '낙상 예방' },
+  { id: 'bedLow', tab: 0, label: '난간 올림', hint: '낙상 예방' },
 
   { id: 'orientation', tab: 1, label: '지남력 질문', hint: '시간·장소·사람' },
   { id: 'compareRecord', tab: 1, label: '입원 기록 비교', hint: '급성 변화 확인' },
@@ -61,8 +61,8 @@ export const ACTION_META = [
   { id: 'reorient', tab: 2, label: '지남력 재안내', hint: '이름을 부르며 짧은 문장으로' },
   { id: 'validate', tab: 2, label: '감정 인정', hint: '놀란 마음을 인정' },
   { id: 'explainUrine', tab: 2, label: '소변 배출 확인·설명', hint: '' },
-  { id: 'reinsertIV', tab: 2, label: '정맥 주사 재삽입', hint: '' },
   { id: 'callWife', tab: 2, label: '보호자(아내) 연락 제안', hint: '' },
+  { id: 'explainMed', tab: 2, label: '먹는 약 설명', hint: '열 내리는 약을 짧게 설명' },
   { id: 'restraint', tab: 2, label: '신체보호대 적용', hint: '' },
   { id: 'deny', tab: 2, label: '“벌레는 없다”고 바로잡기', hint: '' },
 
@@ -105,8 +105,8 @@ export const SBAR = {
     options: [
       { id: 'a4', ok: false, text: '뇌출혈이 강하게 의심됩니다.' },
       { id: 'a1', ok: true, nudesc: true, text: null }, // 문구는 채점 결과로 동적 생성
-      { id: 'a2', ok: true, needs: ['vitals', 'neuro'], text: 'BT 38.4 BP 148/86 HR 106 RR 22 SpO₂ 95%, 신경학적 변화 없음.' },
-      { id: 'a3', ok: true, needs: ['fixKink'], text: 'Foley 꺾임 해소 후 소변 배출, 하복부 팽만 있었음.' },
+      { id: 'a2', ok: true, needs: ['vitals', 'neuro'], text: 'BT 38.4 BP 148/86 HR 106 RR 20 SpO₂ 95%, 신경학적 변화 없음.' },
+      { id: 'a3', ok: true, needs: ['fixKink'], text: '22시 이후 소변 50 mL, Foley 꺾임 해소 후 배출됨.' },
     ],
   },
   R: {
@@ -121,20 +121,24 @@ export const SBAR = {
 };
 export const SBAR_NEED_CORRECT = 2; // 요소마다 정답 2개 이상 + 오답 0개 → 해당 요소 충족
 
-// ---- 구두 처방 [가정: 원 대본에 처방 내용이 없어 임시 설정] ----
+// ---- 구두 처방 (보고서의 당직의 역할 대본) ----
 export const ORDER = {
   drug: '아세트아미노펜',
   dose: '650mg',
   route: '경구',
-  freq: '1회',
-  followup: '1시간 뒤 체온 재측정 후 보고',
-  say: '네, 알겠습니다. 아세트아미노펜 650밀리그램 한 번 경구로 투여하시고, 한 시간 뒤에 체온 다시 재서 알려 주세요.',
+  freq: '지금 1회',
+  followup: '1시간 뒤 활력징후·소변량 재확인',
+  say: [
+    '네, 알겠습니다. 말씀드릴게요. 첫째, 빠진 말초정맥은 지금 다시 잡지 말아 주세요. 바늘이 또 자극이 될 수 있으니 항생제 다음 투여 전에 환자가 안정되면 그때 잡겠습니다. 수액은 중단하고, 깨어 있을 때 물을 조금씩 드시게 해 주세요.',
+    '둘째, 아세트아미노펜 650 밀리그램 한 알을 지금 경구로 주세요. 앉힌 상태에서 삼킬 수 있는지 확인하고 주세요. 셋째, 1시간 뒤에 활력징후랑 소변량 다시 확인해 주세요.',
+    '보호대나 진정제는 일단 쓰지 말고 지켜보시고, 더 심해지거나 산소포화도, 혈압이 떨어지거나 호흡이 빨라지면 바로 연락 주세요.',
+  ],
 };
 
 export const READBACK = [
-  { id: 'rb2', ok: false, text: '아세트아미노펜 1000mg 경구 1회 투여하고, 1시간 뒤 체온 재서 보고드리겠습니다. 맞습니까?', reply: '아니요, 용량이 다릅니다. 650mg 한 번이에요. 다시 확인해 주세요.' },
+  { id: 'rb2', ok: false, text: '아세트아미노펜 1000mg 지금 경구 투여하고, 1시간 뒤 활력징후와 소변량 확인하겠습니다. 맞습니까?', reply: '아니요, 용량이 다릅니다. 650mg 한 알이에요. 다시 확인해 주세요.' },
   { id: 'rb3', ok: false, text: '네, 해열제 투여하겠습니다.', reply: '약 이름과 용량을 복창해서 확인해 주세요.' },
-  { id: 'rb1', ok: true, text: '아세트아미노펜 650mg 경구 1회 투여하고, 1시간 뒤 체온 재서 보고드리겠습니다. 맞습니까?', reply: '네, 맞습니다. 수고하세요.' },
+  { id: 'rb1', ok: true, text: '아세트아미노펜 650mg 한 알 지금 경구 투여, 1시간 뒤 활력징후와 소변량 재확인, 정맥은 다시 잡지 않고 수액 중단하겠습니다. 맞습니까?', reply: '네, 맞습니다. 수고하세요.' },
 ];
 
 // ---- 정서 강도 (SP 연기 지침) ----
