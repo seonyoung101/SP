@@ -885,7 +885,7 @@ export function buildRoom() {
     tg.rotation.y = -Math.PI / 2; tg.position.set(w / 2 - 0.2, 0, 0); // 앞면이 병실 안쪽(-x)을 향하도록, 벽에 바짝
   }
 
-  // 환자 슬리퍼 (침대 환자 오른쪽 바닥, 가지런히): 검은 슬라이드형, 앞코가 침대 바깥(-x)을 향함
+  // 환자 슬리퍼 (침대 환자 왼쪽 바닥 = 난간이 내려가 있는 쪽): 검은 슬라이드형, 난간을 올리지 않고 움직인 흔적처럼 한 짝씩 흩어 둠
   {
     const L2 = 0.27, W2 = 0.1; const blk = mat(0x1d1f22, { roughness: 0.85 });
     const sh = new THREE.Shape();
@@ -894,7 +894,7 @@ export function buildRoom() {
     const soleGeo = new THREE.ExtrudeGeometry(sh, { depth: 0.022, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2, curveSegments: 20 }); soleGeo.rotateX(-Math.PI / 2);
     const bandGeo = new THREE.CylinderGeometry(1, 1, 0.075, 24, 1, true, 0, Math.PI);
     const sg = new THREE.Group(); sg.name = 'slippers'; g.add(sg);
-    [[-0.69, -0.27, Math.PI + 1.15], [-0.97, -0.63, 0.55]].forEach(([x, z, ry]) => {   // 방금 벗어 둔 것처럼 한 짝씩 제멋대로 흩어 놓는다
+    [[0.69, -0.27, -1.15], [0.97, -0.63, Math.PI - 0.55]].forEach(([x, z, ry]) => {   // 방금 벗어 둔 것처럼 한 짝씩 제멋대로 흩어 놓는다
       const s1 = new THREE.Group(); s1.position.set(x, 0.002, z); s1.rotation.y = ry; sg.add(s1);
       s1.add(new THREE.Mesh(soleGeo, blk));
       const band = new THREE.Mesh(bandGeo, new THREE.MeshStandardMaterial({ color: 0x26282c, roughness: 0.8, side: THREE.DoubleSide })); band.rotation.z = Math.PI / 2; band.scale.set(0.035, 1, W2 * 0.5); band.position.set(L2 * 0.12, 0.026, 0); s1.add(band);
