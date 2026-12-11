@@ -27,7 +27,16 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.xr.enabled = true;
 renderer.xr.setReferenceSpaceType('local-floor');
 document.body.appendChild(renderer.domElement);
-document.body.appendChild(VRButton.createButton(renderer));
+// VR 기기가 아닌 일반 브라우저에서는 'VR NOT SUPPORTED' 버튼을 보이지 않게 한다 (VR 지원 기기에서만 버튼 표시)
+{
+  // VRButton이 스스로 display를 되돌리므로, 감싸는 상자를 숨겼다가 VR 지원 기기에서만 보이게 한다
+  const vrBox = document.createElement('div'); vrBox.style.display = 'none';
+  vrBox.appendChild(VRButton.createButton(renderer));
+  document.body.appendChild(vrBox);
+  if (navigator.xr && navigator.xr.isSessionSupported) {
+    navigator.xr.isSessionSupported('immersive-vr').then((ok) => { if (ok) vrBox.style.display = 'contents'; }).catch(() => {});
+  }
+}
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x05080d);
