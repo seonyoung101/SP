@@ -723,10 +723,12 @@ export function buildPatient() {
       // 혈압 커프: 왼쪽 위팔 (활력징후 모니터는 환자 왼쪽)
       cuffObj = new THREE.Group();
       const cuffM = std(0x2f6f9a, { roughness: 0.8 });
-      const cuffBody = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.108, 0.15, 36, 1, true), cuffM); cuffBody.rotation.z = Math.PI / 2; cuffBody.material.side = THREE.DoubleSide; cuffObj.add(cuffBody);
-      const cuffEdge = new THREE.Mesh(new THREE.CylinderGeometry(0.1135, 0.1135, 0.012, 36, 1, true), std(0x1d4a68, { roughness: 0.8, side: THREE.DoubleSide })); cuffEdge.rotation.z = Math.PI / 2; cuffEdge.position.x = 0.07; cuffObj.add(cuffEdge);
-      const velcro = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.002, 0.05), std(0xd8dde0, { roughness: 1 })); velcro.position.set(0, 0.114, 0); cuffObj.add(velcro);
-      const cuffPort = new THREE.Object3D(); cuffPort.position.set(0.07, 0.0, 0.112); cuffObj.add(cuffPort); cuffHoseSrc = cuffPort;
+      // 팔 단면(소매 포함)을 실측해 맞춘 값: 위팔 중심이 커프 원점에서 (y -0.034, z -0.027) 옆에 있고 반지름 0.082~0.092 → 소매 바로 위에 딱 붙도록 +0.008 두께
+      const cuffFit = new THREE.Group(); cuffFit.position.set(0, -0.034, -0.027); cuffObj.add(cuffFit);
+      const cuffBody = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.15, 36, 1, true), cuffM); cuffBody.rotation.z = Math.PI / 2; cuffBody.material.side = THREE.DoubleSide; cuffFit.add(cuffBody);
+      const cuffEdge = new THREE.Mesh(new THREE.CylinderGeometry(0.0905, 0.0905, 0.012, 36, 1, true), std(0x1d4a68, { roughness: 0.8, side: THREE.DoubleSide })); cuffEdge.rotation.z = Math.PI / 2; cuffEdge.position.x = 0.07; cuffFit.add(cuffEdge);
+      const velcro = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.002, 0.05), std(0xd8dde0, { roughness: 1 })); velcro.position.set(0, 0.096, 0); cuffFit.add(velcro);
+      const cuffPort = new THREE.Object3D(); cuffPort.position.set(0.07, 0.0, 0.092); cuffFit.add(cuffPort); cuffHoseSrc = cuffPort;
       cuffObj.position.set(0.17, -0.045, -0.012); cuffObj.rotation.z = -0.26; m.bones.lShoulder.add(cuffObj);
       cuffHose = new THREE.Mesh(tubeGeo([[0, 0, 0], [0.1, 0, 0], [0.2, 0, 0]], 0.006), std(0x2b2f33, { roughness: 0.6 })); root.add(cuffHose);
       // SpO₂ 센서: 왼쪽 손 검지(혈압 커프 쪽 팔과 같은 쪽, 모니터 쪽)에 끼운 집게형 프로브 + 케이블이 모니터 SpO₂ 포트로 연결된다
