@@ -130,7 +130,7 @@ export function createDemo(ctx) {
         <small>시뮬레이션 운영 · 시연 영상</small>
         <h1>${META.title}</h1>
         <p>학습자: 입사 1년 이내 신규간호사 &nbsp;·&nbsp; 환자: 김두두(80세 남, <b>SP</b>)</p>
-        <p class="dim">이 영상은 환경·장비 안내와 운영 설명용입니다. 실제 시연에서 환자 역할(대사·표정·정서)은 SP가 즉흥적으로 수행합니다.</p>
+        <p class="dim">이 영상은 환경·장비 안내와 운영 설명용입니다. 실제 시연에서 환자 역할(대사·표정·정서)은 SP가 정해진 대본과 정서 강도표에 따라 표준화된 방식으로 수행합니다.</p>
         <button id="d-go" disabled>모델 불러오는 중…</button>
         <p class="dim keys">Space 일시정지 · R 처음부터 · 음성이 필요 없으면 주소 뒤에 ?voice=0</p>
       </div>
