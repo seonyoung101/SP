@@ -19,6 +19,7 @@ const SHOTS = {
   side: { eye: [1.3, 1.5, -0.7], at: [0, 1.0, -1.5] },
   wall: { eye: [0.0, 1.55, -0.55], at: [0, 1.5, -2.5] }, // 침상 머리 벽 패널
   rail: { eye: [1.75, 1.35, 0.25], at: [0.55, 0.3, -0.8] }, // 내려간 왼쪽 난간(환자 왼쪽) + 그쪽 바닥의 슬리퍼
+  cuff: { eye: [1.05, 1.15, -1.65], at: [0.3, 0.75, -1.8] }, // 왼쪽 위팔에 감긴 혈압 커프·손가락 SpO₂ 센서
   monitor: { eye: [0.5, 1.45, 0.3], at: [1.4, 1.25, -1.45] }, // 활력징후 모니터(환자 왼쪽)
   tv: { eye: [0.0, 1.5, -0.7], at: [0, 1.95, 2.05] }, // 천장 TV (환자 정면)
   sofa: { eye: [0.2, 1.5, 0.9], at: [-2.2, 1.1, -0.2] }, // 큰 창·보호자 소파·수납장
@@ -44,6 +45,7 @@ const SCRIPT = [
   { env: true, short: true, cam: 'foley', hold: 3.5, cue: { kind: CUE.env, title: 'Foley 카테터·소변주머니', text: '바지 허리에서 나온 소변줄이 꺾여 소변이 나오지 않는 상태 (요폐 → 통증·불안의 원인)', secs: 6 } },
   { env: true, cam: 'rail', hold: 3, cue: { kind: CUE.env, title: '침대 난간', text: '침대는 가장 낮게 두고, 난간은 환자 오른쪽만 올린 상태 — 환자 왼쪽 난간은 내려가 있다', secs: 6 } },
   { env: true, short: true, cam: 'monitor', hold: 3, cue: { kind: CUE.env, title: '활력징후 모니터', text: '환자 왼쪽 머리 쪽, 혈압 커프는 왼쪽 위팔에, SpO₂ 센서는 왼쪽 손가락에 연결되어 있다(오른팔은 정맥주사 부위). 측정 전에는 수치가 비어 있고, 학습자가 활력징후를 측정하면 값이 표시된다', secs: 6 } },
+  { env: true, cam: 'cuff', hold: 3, cue: { kind: CUE.env, title: '혈압 커프·SpO₂ 센서', text: '혈압 커프는 환자 왼쪽 위팔을 완전히 감고 있고, SpO₂ 센서는 왼쪽 손가락에 물려 있다', secs: 6 } },
   { env: true, cam: 'sink', hold: 3, cue: { kind: CUE.env, title: '손 위생 코너', text: '문 오른쪽의 세면대·손소독제·페이퍼타월. 시연 첫 행동(손 위생)이 여기서 이루어진다', secs: 6 } },
   { env: true, cam: 'tv', camDur: 2, hold: 1.5 },
   { env: true, cam: 'sofa', hold: 3.5, cue: { kind: CUE.env, title: '보호자 소파', text: '보호자는 귀가한 상태', secs: 4 } },

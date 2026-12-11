@@ -118,7 +118,7 @@ export function buildRoom() {
     const pink = mat(0xd9a8a4, { roughness: 0.55 }), pinkDk = mat(0xc4908c, { roughness: 0.55 });
     const LX = w / 2 + 0.025 + 0.02 + 0.004; // 문짝·레일은 벽 바깥(복도 쪽)에 있어 방 안에서는 보이지 않는다 (벽 두께만큼 안쪽으로 들어간 문틀 안에 문짝이 보인다)
     const LW = DW + 0.06, T = 0.04, WH0 = 1.3525, WH1 = 1.7875, WW = 0.105;  // 문짝 폭, 두께, 창 아래·위 높이, 창 폭
-    const wzc = -LW / 2 + 0.17;      // 창 중심(손잡이 쪽 = 닫히는 쪽 모서리 가까이)
+    const wzc = LW / 2 - 0.17;      // 창 중심(손잡이 쪽 = 닫히는 쪽(+z) 모서리 가까이; 문짝은 -z로 열리고 +z로 닫힌다)
     const dpart = (dz, dy, z0, y0, m = pink) => { const o = box(T, dy, dz, m, LX, y0, z0); doorLeaf.add(o); return o; };
     // 문짝: 창 구멍 둘레를 네 장으로 구성(위·아래·창 양옆)
     dpart(LW, WH0, 0, WH0 / 2);                                                  // 창 아래
@@ -129,11 +129,11 @@ export function buildRoom() {
     doorLeaf.add(box(T + 0.006, WH1 - WH0 + 0.03, 0.012, pinkDk, LX, (WH0 + WH1) / 2, wzc - WW / 2 - 0.006)); doorLeaf.add(box(T + 0.006, WH1 - WH0 + 0.03, 0.012, pinkDk, LX, (WH0 + WH1) / 2, wzc + WW / 2 + 0.006)); // 창틀
     // 세로 스테인리스 손잡이(방 안쪽 면)
     const steel = mat(0xc3c9cc, { metalness: 0.6, roughness: 0.3 });
-    const hz = -LW / 2 + 0.1;
+    const hz = LW / 2 - 0.1;
     const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.0125, 0.62, 16), steel); bar.position.set(LX - T / 2 - 0.045, 1.0, hz); doorLeaf.add(bar);
     for (const hy of [0.74, 1.26]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 10), steel); st.rotation.z = Math.PI / 2; st.position.set(LX - T / 2 - 0.02, hy, hz); doorLeaf.add(st); }
     // 손잡이 위 작은 잠금 구멍
-    const lk = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.008, 16), steel); lk.rotation.z = Math.PI / 2; lk.position.set(LX - T / 2 - 0.003, 1.2, -LW / 2 + 0.2); doorLeaf.add(lk);
+    const lk = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.008, 16), steel); lk.rotation.z = Math.PI / 2; lk.position.set(LX - T / 2 - 0.003, 1.2, LW / 2 - 0.2); doorLeaf.add(lk);
     // 위 레일(문짝 걸이)
     g.add(box(0.06, 0.05, LW + doorSlide.openDist, mat(0xb7bfc2, { metalness: 0.5, roughness: 0.4 }), LX, DH + 0.04, DC - doorSlide.openDist / 2)); // 복도 쪽 위 레일: 문짝은 -z(침대 머리 쪽) 방향으로 밀려 벽 뒤로 들어간다
     // 문틀: 문 구멍 둘레의 분홍 틀
