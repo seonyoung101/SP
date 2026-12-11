@@ -1,4 +1,5 @@
 // 섬망 SP 시뮬레이션 — WebXR 진입점
+import { playVoice, voiceCancel } from './voice.js';
 import * as THREE from 'three';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
 import { Scenario } from './scenario.js';
@@ -76,9 +77,17 @@ function pickVoice() {
 if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 
 function speak(text, who) {
-  if (!ui.voice || !('speechSynthesis' in window)) return;
+  if (!ui.voice) return;
   const clean = text.replace(/\([^)]*\)/g, '').trim();
   if (!clean) return;
+  try {
+    const played = playVoice(clean, 1);
+    if (played) { played.then((ok) => { if (ok === false) speakTTS(clean, who); }); return; }
+  } catch (e) { /* 파일 재생 실패 시 TTS */ }
+  speakTTS(clean, who);
+}
+function speakTTS(clean, who) {
+  if (!('speechSynthesis' in window)) return;
   try {
     const u = new SpeechSynthesisUtterance(clean);
     u.lang = 'ko-KR';
@@ -93,7 +102,15 @@ function speakAsync(text, who, speedMul = 1) {
   return new Promise((resolve) => {
     const clean = text.replace(/\([^)]*\)/g, '').trim();
     const fallback = (clean.length * 0.28 + 2) * 1000 / speedMul;
-    if (!ui.voice || !clean || !('speechSynthesis' in window)) { resolve(); return; }
+    if (!ui.voice || !clean) { resolve(); return; }
+    const played = playVoice(clean, speedMul);
+    if (played) {
+      let ended = false;
+      played.then((ok) => { if (ok === false) { speakAsync(text, who, speedMul).then(resolve); } else { ended = true; resolve(); } });
+      setTimeout(() => { if (!ended) resolve(); }, fallback + 3000);
+      return;
+    }
+    if (!('speechSynthesis' in window)) { resolve(); return; }
     let done = false; const fin = () => { if (!done) { done = true; resolve(); } };
     try {
       const u = new SpeechSynthesisUtterance(clean);
@@ -160,13 +177,14 @@ app = {
   },
   openForm(f) { ui.form = f; panels.form.mesh.visible = true; invalidateAll(); },
   closeForm() { ui.form = null; panels.form.mesh.visible = false; invalidateAll(); },
-  toggleVoice() { ui.voice = !ui.voice; if (!ui.voice && 'speechSynthesis' in window) speechSynthesis.cancel(); invalidateAll(); },
+  toggleVoice() { ui.voice = !ui.voice; if (!ui.voice) { voiceCancel(); if ('speechSynthesis' in window) speechSynthesis.cancel(); } invalidateAll(); },
   startSim() {
     app.closeForm();
     sc.start().forEach((l) => say(l));
     invalidateAll();
   },
   restart() {
+    voiceCancel();
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     sc.reset(); ui.cards = []; ui.transcript = []; ui.tab = 0; ui.toast = null;
     applyEnv();
@@ -195,6 +213,7 @@ app = {
   finishSim() {
     if (sc.ended) return;
     const report = sc.finish();
+    voiceCancel();
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     say({ who: 'system', text: '시뮬레이션이 종료되었습니다.' });
     app.openForm({ type: 'report', report });

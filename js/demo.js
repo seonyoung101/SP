@@ -1,6 +1,7 @@
 // 시연 영상 모드 — 메뉴 없이 시나리오를 자동 재생하고, SP의 촉진 cue·정서 강도 조절을 자막으로 설명한다.
 // 발표(시뮬레이션 운영)에서 화면을 녹화해 보여 주는 용도. 간호 수행은 "학습자"가 하는 것으로 보여 주고,
 // 환자(김두두) 역할은 SP가 수행하는 상호작용이라는 점을 강조한다.
+import { voicePause, voiceResume } from './voice.js';
 import { META } from './scenario-data.js';
 
 const NUDESC = { orientation: 1, behavior: 1, communication: 1, hallucination: 1, psychomotor: 0 };
@@ -296,7 +297,7 @@ export function createDemo(ctx) {
   }
   el.go.addEventListener('click', begin);
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'Space') { e.preventDefault(); paused = !paused; if ('speechSynthesis' in window) { paused ? speechSynthesis.pause() : speechSynthesis.resume(); } }
+    if (e.code === 'Space') { e.preventDefault(); paused = !paused; paused ? voicePause() : voiceResume(); if ('speechSynthesis' in window) { paused ? speechSynthesis.pause() : speechSynthesis.resume(); } }
     if (e.key === 'r' || e.key === 'R') { aborted = true; location.reload(); }
   });
 
